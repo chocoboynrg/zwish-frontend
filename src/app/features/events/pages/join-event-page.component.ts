@@ -1,6 +1,6 @@
 import { CommonModule, DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { ParticipantsService } from '../services/participants.service';
 import { EventsService, SharedEventPreview } from '../services/events.service';
@@ -65,11 +65,20 @@ function extractErrorMessage(error: unknown, fallback: string): string {
                 </div>
               </div>
               @if (successMessage()) {
-                <div class="success-box">
+                <div class="success-box" role="status">
                   {{ successMessage() }}
+                </div>
+                <div class="hero-actions">
+                  <a class="primary-btn" [routerLink]="['/app/events', event.id]">
+                    Voir les cadeaux de l’événement
+                  </a>
+                  <a class="secondary-btn" routerLink="/app/events">Mes événements</a>
                 </div>
               }
               @if (!successMessage()) {
+                @if (joinError()) {
+                  <div class="join-error" role="alert">{{ joinError() }}</div>
+                }
                 <div class="hero-actions">
                   @if (isAuthenticated()) {
                     <button
@@ -158,7 +167,7 @@ function extractErrorMessage(error: unknown, fallback: string): string {
       </section>
     }
 
-    @if (!loading() && !errorMessage() && preview()) {
+    @if (!loading() && !errorMessage() && !successMessage() && preview()) {
       <section class="cta-section">
         <div class="container">
           <div class="cta-card">
@@ -474,6 +483,14 @@ function extractErrorMessage(error: unknown, fallback: string): string {
         margin-bottom: 18px;
         font-weight: 600;
       }
+      .join-error {
+        background: #fff7f7;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin-bottom: 18px;
+      }
 
       @media (max-width: 980px) {
         .hero-grid,
@@ -506,7 +523,6 @@ function extractErrorMessage(error: unknown, fallback: string): string {
 })
 export class JoinEventPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly participantsService = inject(ParticipantsService);
   private readonly eventsService = inject(EventsService);
   private readonly tokenStorage = inject(TokenStorageService);
@@ -517,6 +533,7 @@ export class JoinEventPageComponent implements OnInit {
   readonly loading = signal(true);
   readonly joinLoading = signal(false);
   readonly errorMessage = signal('');
+  readonly joinError = signal('');
   readonly successMessage = signal('');
 
   ngOnInit(): void {
@@ -561,22 +578,18 @@ export class JoinEventPageComponent implements OnInit {
     }
 
     this.joinLoading.set(true);
-    this.errorMessage.set('');
+    this.joinError.set('');
     this.successMessage.set('');
 
     this.participantsService.joinByShareToken(token).subscribe({
       next: () => {
         this.joinLoading.set(false);
-        this.successMessage.set('Vous avez rejoint l’événement avec succès.');
+        this.successMessage.set('Vous avez rejoint l’événement. Vous pouvez maintenant consulter les cadeaux.');
         this.toastService.success('Participation enregistrée.');
-
-        setTimeout(() => {
-          this.router.navigateByUrl('/app');
-        }, 1200);
       },
       error: (error: unknown) => {
         this.joinLoading.set(false);
-        this.errorMessage.set(
+        this.joinError.set(
           extractErrorMessage(error, 'Impossible de rejoindre cet événement'),
         );
       },

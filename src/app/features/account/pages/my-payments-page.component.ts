@@ -37,6 +37,7 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
             <button
               class="filter-btn"
               [class.active]="activeFilter() === f.value"
+              [attr.aria-pressed]="activeFilter() === f.value"
               (click)="selectFilter(f.value)"
             >
               {{ f.label }}
@@ -74,19 +75,19 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
                     <th>Montant</th>
                     <th>Statut</th>
                     <th>Date</th>
-                    <th></th>
+                    <th><span class="sr-only">Action</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (p of payments(); track p.id) {
                     <tr>
-                      <td class="mono muted">#{{ p.id }}</td>
-                      <td class="event-cell">{{ p.contribution?.event?.title ?? '—' }}</td>
-                      <td class="amount-cell">
+                      <td class="mono muted" data-label="Paiement">#{{ p.id }}</td>
+                      <td class="event-cell" data-label="Événement">{{ p.contribution?.event?.title ?? '—' }}</td>
+                      <td class="amount-cell" data-label="Montant">
                         {{ p.amount | number: '1.0-0' }}
                         <span class="currency">{{ p.currencyCode }}</span>
                       </td>
-                      <td>
+                      <td data-label="Statut">
                         <span class="status-badge" [ngClass]="getStatusClass(p.status)">{{
                           getStatusLabel(p.status)
                         }}</span>
@@ -97,9 +98,9 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
                           ></app-countdown-timer>
                         }
                       </td>
-                      <td class="muted small">{{ p.createdAt | date: 'dd/MM/yy HH:mm' }}</td>
-                      <td>
-                        <a [routerLink]="['/app/payments', p.id]" class="table-link">Détail</a>
+                      <td class="muted small" data-label="Date">{{ p.createdAt | date: 'dd/MM/yy HH:mm' }}</td>
+                      <td data-label="Action">
+                        <a [routerLink]="['/app/payments', p.id]" class="table-link" [attr.aria-label]="'Voir le détail du paiement ' + p.id">Détail</a>
                       </td>
                     </tr>
                   }
@@ -378,6 +379,28 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
       .table-link:hover {
         background: #f9fafb;
         color: #111;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      @media (max-width: 640px) {
+        .table-card { background: transparent; border: 0; overflow: visible; }
+        .table-wrap { overflow: visible; }
+        table, tbody, tr, td { display: block; }
+        thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+        tr { background: white; border: 1px solid #e5e7eb; border-radius: 16px; margin-bottom: 12px; padding: 8px 16px; }
+        td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; }
+        td:first-child { border-top: 0; }
+        td::before { content: attr(data-label); color: #6b7280; font-size: 0.8rem; font-weight: 600; }
+        .event-cell { max-width: none; }
       }
     `,
   ],

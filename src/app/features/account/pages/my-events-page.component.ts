@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { LucideAngularModule } from 'lucide-angular';
 import { DashboardService, MyDashboardResponse } from '../services/dashboard.service';
 import { MyContributionsService, MyContributionItem } from '../services/my-contributions.service';
@@ -49,7 +51,8 @@ type OrgTab = 'upcoming' | 'past' | 'archived';
             <button
               class="main-tab"
               [class.active]="mainTab() === 'joined'"
-              (click)="mainTab.set('joined')"
+              [attr.aria-pressed]="mainTab() === 'joined'"
+              (click)="selectMainTab('joined')"
             >
               <lucide-icon name="user" [size]="15" color="currentColor" [strokeWidth]="1.8" />
               Je participe
@@ -60,7 +63,8 @@ type OrgTab = 'upcoming' | 'past' | 'archived';
             <button
               class="main-tab"
               [class.active]="mainTab() === 'organized'"
-              (click)="mainTab.set('organized')"
+              [attr.aria-pressed]="mainTab() === 'organized'"
+              (click)="selectMainTab('organized')"
             >
               <lucide-icon name="star" [size]="15" color="currentColor" [strokeWidth]="1.8" />
               J'organise
@@ -101,7 +105,7 @@ type OrgTab = 'upcoming' | 'past' | 'archived';
             <div class="empty-block">
               <div class="empty-icon">🎊</div>
               <div class="empty-title">Aucun événement rejoint</div>
-              <p>Rejoignez un événement via le lien de partage partagé par un organisateur.</p>
+              <p>Demandez à l'organisateur son lien d'invitation, puis ouvrez-le pour rejoindre son événement.</p>
             </div>
           }
           @if (joinedEvents().length > 0) {
@@ -868,6 +872,11 @@ type OrgTab = 'upcoming' | 'past' | 'archived';
 export class MyEventsPageComponent implements OnInit {
   private readonly dashService = inject(DashboardService);
   private readonly contribService = inject(MyContributionsService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly queryParams = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
 
   readonly data = signal<MyDashboardResponse | null>(null);
   readonly contributions = signal<MyContributionItem[]>([]);
@@ -875,7 +884,9 @@ export class MyEventsPageComponent implements OnInit {
   readonly error = signal(false);
   readonly contributionsLoaded = signal(false);
   readonly contributionsError = signal(false);
-  readonly mainTab = signal<MainTab>('joined');
+  readonly mainTab = computed<MainTab>(() =>
+    this.queryParams().get('view') === 'organized' ? 'organized' : 'joined',
+  );
   readonly orgTab = signal<OrgTab>('upcoming');
 
   readonly joinedEvents = computed(() => this.data()?.joinedEvents ?? []);
@@ -925,6 +936,14 @@ export class MyEventsPageComponent implements OnInit {
   ngOnInit(): void {
     this.loadDashboard();
     this.loadContributions();
+  }
+
+  selectMainTab(tab: MainTab): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: tab },
+      queryParamsHandling: 'merge',
+    });
   }
 
   loadDashboard(): void {

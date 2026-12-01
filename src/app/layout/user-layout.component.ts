@@ -29,7 +29,7 @@ import { LucideAngularModule } from 'lucide-angular';
               [routerLinkActiveOptions]="{ exact: true }"
             >
               <lucide-icon name="home" [size]="16" color="currentColor" [strokeWidth]="1.8" />
-              Dashboard
+              Accueil
             </a>
             <a routerLink="/app/events" routerLinkActive="active">
               <lucide-icon name="calendar" [size]="16" color="currentColor" [strokeWidth]="1.8" />
@@ -57,6 +57,8 @@ import { LucideAngularModule } from 'lucide-angular';
                 class="action-btn notif-btn"
                 (click)="toggleNotif()"
                 [class.active]="notifOpen()"
+                aria-label="Notifications"
+                [attr.aria-expanded]="notifOpen()"
               >
                 <lucide-icon name="bell" [size]="20" color="currentColor" [strokeWidth]="1.8" />
                 @if (unreadCount() > 0) {
@@ -132,19 +134,24 @@ import { LucideAngularModule } from 'lucide-angular';
             </div>
 
             <!-- Créer un événement -->
-            <a routerLink="/app/events/new" class="btn-new-event">
+            <a routerLink="/app/events/new" class="btn-new-event" aria-label="Créer un événement">
               <lucide-icon name="plus" [size]="14" color="currentColor" [strokeWidth]="2" />
-              Créer
+              <span class="create-full">Créer un événement</span>
+              <span class="create-short" aria-hidden="true">Créer</span>
             </a>
 
             <!-- Avatar -->
-            <div
-              class="avatar-wrap"
-              (click)="profileOpen.set(!profileOpen())"
-              [class.open]="profileOpen()"
-            >
-              <div class="avatar">{{ getInitials(currentUser()?.name ?? '') }}</div>
-              <lucide-icon name="chevron-down" [size]="14" color="currentColor" [strokeWidth]="1.8" class="avatar-chevron" />
+            <div class="avatar-wrap" [class.open]="profileOpen()">
+              <button
+                type="button"
+                class="avatar-button"
+                aria-label="Menu du compte"
+                [attr.aria-expanded]="profileOpen()"
+                (click)="profileOpen.set(!profileOpen())"
+              >
+                <span class="avatar">{{ getInitials(currentUser()?.name ?? '') }}</span>
+                <lucide-icon name="chevron-down" [size]="14" color="currentColor" [strokeWidth]="1.8" class="avatar-chevron" />
+              </button>
 
               <!-- Dropdown profil -->
               @if (profileOpen()) {
@@ -159,7 +166,7 @@ import { LucideAngularModule } from 'lucide-angular';
                   <div class="dropdown-sep"></div>
                   <a routerLink="/app" class="dropdown-item" (click)="profileOpen.set(false)">
                     <lucide-icon name="home" [size]="16" color="currentColor" [strokeWidth]="1.8" />
-                    Dashboard
+                    Accueil
                   </a>
                   <a
                     routerLink="/app/events"
@@ -187,6 +194,14 @@ import { LucideAngularModule } from 'lucide-angular';
                     <lucide-icon name="file-text" [size]="16" color="currentColor" [strokeWidth]="1.8" />
                     Mes réservations
                   </a>
+                  <a routerLink="/app/payments" class="dropdown-item" (click)="profileOpen.set(false)">
+                    <lucide-icon name="credit-card" [size]="16" color="currentColor" [strokeWidth]="1.8" />
+                    Mes paiements
+                  </a>
+                  <a routerLink="/app/product-requests" class="dropdown-item" (click)="profileOpen.set(false)">
+                    <lucide-icon name="package" [size]="16" color="currentColor" [strokeWidth]="1.8" />
+                    Mes demandes de produits
+                  </a>
                   <a
                     routerLink="/app/profile"
                     class="dropdown-item"
@@ -205,7 +220,8 @@ import { LucideAngularModule } from 'lucide-angular';
             </div>
 
             <!-- Hamburger mobile -->
-            <button class="hamburger" (click)="mobileOpen.set(!mobileOpen())">
+            <button type="button" class="hamburger" (click)="mobileOpen.set(!mobileOpen())"
+              aria-label="Menu de navigation" aria-controls="user-mobile-nav" [attr.aria-expanded]="mobileOpen()">
               <span [class.open]="mobileOpen()"></span>
               <span [class.open]="mobileOpen()"></span>
               <span [class.open]="mobileOpen()"></span>
@@ -214,19 +230,25 @@ import { LucideAngularModule } from 'lucide-angular';
         </div>
 
         <!-- Mobile nav -->
-        <div class="mobile-nav" [class.open]="mobileOpen()">
-          <a routerLink="/app" (click)="mobileOpen.set(false)">Dashboard</a>
+        <nav id="user-mobile-nav" class="mobile-nav" [class.open]="mobileOpen()" [attr.inert]="mobileOpen() ? null : ''" aria-label="Navigation de mon espace">
+          <a routerLink="/app" (click)="mobileOpen.set(false)">Accueil</a>
           <a routerLink="/app/events" (click)="mobileOpen.set(false)">Mes événements</a>
-          <a routerLink="/app/contributions" (click)="mobileOpen.set(false)">Contributions</a>
-          <a routerLink="/app/reservations" (click)="mobileOpen.set(false)">Réservations</a>
+          <a routerLink="/app/contributions" (click)="mobileOpen.set(false)">Mes contributions</a>
+          <a routerLink="/app/payments" (click)="mobileOpen.set(false)">Mes paiements</a>
+          <a routerLink="/app/reservations" (click)="mobileOpen.set(false)">Mes réservations</a>
+          <a routerLink="/app/jackpot" (click)="mobileOpen.set(false)">Mes cagnottes</a>
           <a routerLink="/catalog" (click)="mobileOpen.set(false)">Catalogue</a>
+          <a routerLink="/app/product-requests" (click)="mobileOpen.set(false)">Mes demandes de produits</a>
           <a routerLink="/app/profile" (click)="mobileOpen.set(false)">Mon profil</a>
+          @if (isAdmin()) {
+            <a routerLink="/admin" (click)="mobileOpen.set(false)">Espace administration</a>
+          }
           <div class="mobile-sep"></div>
           <a routerLink="/app/events/new" class="mobile-cta" (click)="mobileOpen.set(false)"
             >+ Créer un événement</a
           >
           <button class="mobile-logout" (click)="logout()">Se déconnecter</button>
-        </div>
+        </nav>
       </header>
 
       <!-- Overlay profil + notif -->
@@ -553,6 +575,9 @@ import { LucideAngularModule } from 'lucide-angular';
       .btn-new-event:hover {
         background: #ffc000;
       }
+      .create-short {
+        display: none;
+      }
 
       .avatar-wrap {
         position: relative;
@@ -581,6 +606,15 @@ import { LucideAngularModule } from 'lucide-angular';
         justify-content: center;
         flex-shrink: 0;
       }
+      .avatar-button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+      }
       .avatar-chevron {
         color: #6b7280;
         flex-shrink: 0;
@@ -596,6 +630,8 @@ import { LucideAngularModule } from 'lucide-angular';
         border-radius: 16px;
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
         overflow: hidden;
+        max-height: calc(100dvh - 80px);
+        overflow-y: auto;
         z-index: 200;
       }
       .dropdown-user {
@@ -702,7 +738,8 @@ import { LucideAngularModule } from 'lucide-angular';
         transition: max-height 0.3s;
       }
       .mobile-nav.open {
-        max-height: 500px;
+        max-height: calc(100dvh - 64px);
+        overflow-y: auto;
       }
       .mobile-nav a {
         padding: 14px 24px;
@@ -752,11 +789,18 @@ import { LucideAngularModule } from 'lucide-angular';
       }
 
       @media (max-width: 900px) {
+        .topbar-inner {
+          justify-content: space-between;
+          gap: 8px;
+        }
         .topbar-nav {
           display: none;
         }
-        .btn-new-event span {
+        .btn-new-event .create-full {
           display: none;
+        }
+        .btn-new-event .create-short {
+          display: inline;
         }
         .hamburger {
           display: flex;

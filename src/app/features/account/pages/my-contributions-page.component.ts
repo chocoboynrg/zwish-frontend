@@ -54,6 +54,7 @@ type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'FAILED' | 'CANCELLED' 
             <button
               class="filter-btn"
               [class.active]="activeFilter() === f.value"
+              [attr.aria-pressed]="activeFilter() === f.value"
               (click)="activeFilter.set(f.value)"
             >
               {{ f.label }}
@@ -83,7 +84,12 @@ type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'FAILED' | 'CANCELLED' 
           <div class="empty-block">
             <div class="empty-icon">⭐</div>
             <p>Aucune contribution{{ activeFilter() !== 'ALL' ? ' avec ce statut' : '' }}.</p>
-            <a routerLink="/catalog" class="btn-yellow">Parcourir le catalogue</a>
+            @if (activeFilter() === 'ALL') {
+              <p>Pour contribuer, ouvrez le lien d'invitation envoyé par l'organisateur.</p>
+              <a routerLink="/app/events" class="btn-yellow">Voir mes événements</a>
+            } @else {
+              <button type="button" class="btn-yellow" (click)="activeFilter.set('ALL')">Voir toutes mes contributions</button>
+            }
           </div>
         }
 
@@ -93,8 +99,13 @@ type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'FAILED' | 'CANCELLED' 
             @for (c of filtered(); track c.id) {
               <div
                 class="contrib-card"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="'Voir le détail de la contribution pour ' + (c.wishlistItem?.title ?? 'ce cadeau')"
                 [class.selected]="selectedContrib()?.id === c.id"
                 (click)="select(c)"
+                (keydown.enter)="select(c)"
+                (keydown.space)="$event.preventDefault(); select(c)"
               >
                 <div class="contrib-card-left">
                   <div class="contrib-item-icon">🎁</div>
@@ -141,7 +152,7 @@ type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'FAILED' | 'CANCELLED' 
       @if (selectedContrib(); as c) {
         <div class="drawer-header">
           <div class="drawer-eyebrow">Détail de la contribution</div>
-          <button class="btn-close" (click)="selectedContrib.set(null)">
+          <button class="btn-close" aria-label="Fermer le détail" (click)="selectedContrib.set(null)">
             <lucide-icon name="x" [size]="18" color="currentColor" [strokeWidth]="1.8" />
           </button>
         </div>
@@ -418,6 +429,8 @@ type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'FAILED' | 'CANCELLED' 
       }
       .btn-yellow {
         background: #ffd700;
+        border: 0;
+        cursor: pointer;
         color: #000;
         padding: 10px 20px;
         border-radius: 10px;
@@ -448,6 +461,10 @@ type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'FAILED' | 'CANCELLED' 
       .contrib-card:hover {
         border-color: #e5e7eb;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+      }
+      .contrib-card:focus-visible {
+        outline: 3px solid #6366f1;
+        outline-offset: 2px;
       }
       .contrib-card.selected {
         border-color: #111;

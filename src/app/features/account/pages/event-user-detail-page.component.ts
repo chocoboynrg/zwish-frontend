@@ -170,6 +170,9 @@ import { ToastService } from '../../../core/services/toast.service';
                   </button>
                 </div>
               </div>
+              @if (vm().inviteError) {
+                <p class="invite-error" role="alert">{{ vm().inviteError }}</p>
+              }
             }
           </div>
         </div>
@@ -206,12 +209,14 @@ import { ToastService } from '../../../core/services/toast.service';
               [reservationError]="vm().reservationError"
               [contributionLoading]="vm().contributionLoading"
               [reservationLoading]="vm().reservationLoading"
+              [isManager]="isManager()"
               (wishlistSearchChange)="facade.setWishlistSearch($event)"
               (selectedFilterChange)="facade.setSelectedFilter($event)"
               (selectedSortChange)="facade.setSelectedSort($event)"
               (openItemDetail)="facade.openItemDetail($event)"
               (handleContribution)="facade.handleContributionAction($event)"
               (reserveItem)="facade.reserveItem($event)"
+              (openCatalog)="facade.openCatalog()"
             />
             <!-- ═══════════════════════════════ -->
             <!-- BOUTON DEMANDE PRODUIT          -->
@@ -304,6 +309,10 @@ import { ToastService } from '../../../core/services/toast.service';
       .detail-page {
         background: #f9fafb;
         min-height: calc(100vh - 64px);
+      }
+      .invite-error {
+        color: #fecaca;
+        margin: 8px 0 0;
       }
 
       /* LOADING */

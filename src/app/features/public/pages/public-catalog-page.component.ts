@@ -47,11 +47,12 @@ const SHOW_LIMIT = 7;
             [ngModel]="search()"
             (ngModelChange)="search.set($event)"
             placeholder="Rechercher un produit, une marque, une catégorie…"
+            aria-label="Rechercher dans le catalogue"
             class="search-input"
             autocomplete="off"
           />
           @if (search().trim()) {
-            <button class="search-clear" (click)="search.set('')">
+            <button class="search-clear" aria-label="Effacer la recherche" (click)="search.set('')">
               <lucide-icon name="x" [size]="14" color="currentColor" [strokeWidth]="2.2" />
             </button>
           }
@@ -85,7 +86,12 @@ const SHOW_LIMIT = 7;
       <div class="layout">
 
         <!-- SIDEBAR -->
-        <aside class="sidebar">
+        <button type="button" class="mobile-filter-toggle" aria-controls="catalog-filters"
+          [attr.aria-expanded]="mobileFiltersOpen()" (click)="mobileFiltersOpen.set(!mobileFiltersOpen())">
+          {{ mobileFiltersOpen() ? 'Masquer les filtres' : 'Afficher les filtres' }}
+          @if (hasActiveFilters()) { <span>Filtres actifs</span> }
+        </button>
+        <aside id="catalog-filters" class="sidebar" [class.mobile-filters-open]="mobileFiltersOpen()" aria-label="Filtres du catalogue">
 
           <!-- Active filter reset -->
           @if (hasActiveFilters()) {
@@ -213,6 +219,7 @@ const SHOW_LIMIT = 7;
         <div class="products-wrap">
 
           <!-- Toolbar -->
+          @if (!loading() && !loadError()) {
           <div class="toolbar">
             <p class="results">
               <strong>{{ filteredProducts().length }}</strong> produit(s)
@@ -226,13 +233,14 @@ const SHOW_LIMIT = 7;
                 <span class="promo-active-pill">🏷️ En promo</span>
               }
             </p>
-            <select [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)" class="sort-sel">
+            <select [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)" class="sort-sel" aria-label="Trier les produits">
               <option value="default">Par défaut</option>
               <option value="price-asc">Prix croissant</option>
               <option value="price-desc">Prix décroissant</option>
               <option value="name">Nom A→Z</option>
             </select>
           </div>
+          }
 
           <!-- Skeleton -->
           @if (loading()) {
@@ -251,7 +259,14 @@ const SHOW_LIMIT = 7;
           }
 
           <!-- Empty -->
-          @if (!loading() && filteredProducts().length === 0) {
+          @if (!loading() && loadError()) {
+            <div class="empty" role="alert">
+              <h3>Impossible de charger le catalogue</h3>
+              <p>Vérifiez votre connexion, puis réessayez.</p>
+              <button type="button" class="empty-reset" (click)="loadProducts()">Réessayer</button>
+            </div>
+          }
+          @if (!loading() && !loadError() && filteredProducts().length === 0) {
             <div class="empty">
               <div class="empty-icon">🔍</div>
               <h3>Aucun résultat</h3>
@@ -261,7 +276,7 @@ const SHOW_LIMIT = 7;
           }
 
           <!-- Grid -->
-          @if (!loading() && filteredProducts().length > 0) {
+          @if (!loading() && !loadError() && filteredProducts().length > 0) {
             <div class="grid">
               @for (p of sortedProducts(); track p.id) {
                 <app-public-catalog-card
@@ -529,6 +544,7 @@ const SHOW_LIMIT = 7;
       position: sticky; top: 88px;
       display: flex; flex-direction: column; gap: 8px;
     }
+    .mobile-filter-toggle { display: none; }
     .sidebar-reset {
       display: flex; align-items: center; justify-content: space-between;
       background: #fffbeb; border: 1px solid #fde68a;
@@ -944,11 +960,19 @@ const SHOW_LIMIT = 7;
     }
     @media (max-width: 860px) {
       .layout { grid-template-columns: 1fr; }
+      .mobile-filter-toggle {
+        display: flex; justify-content: space-between; align-items: center;
+        width: 100%; padding: 12px 16px; border: 1px solid #d1d5db;
+        border-radius: 10px; background: white; color: #111; font: inherit;
+        font-weight: 700; cursor: pointer;
+      }
+      .mobile-filter-toggle span { color: #92400e; font-size: 0.8rem; }
       .sidebar {
         position: static;
-        display: grid; grid-template-columns: repeat(2, 1fr);
+        display: none; grid-template-columns: repeat(2, 1fr);
         gap: 12px;
       }
+      .sidebar.mobile-filters-open { display: grid; }
       .sidebar-reset { grid-column: 1 / -1; }
     }
     @media (max-width: 600px) {
@@ -966,6 +990,7 @@ const SHOW_LIMIT = 7;
   `],
 })
 export class PublicCatalogPageComponent implements OnInit {
+  readonly mobileFiltersOpen = signal(false);
   private readonly catalogService = inject(CatalogService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -983,6 +1008,7 @@ export class PublicCatalogPageComponent implements OnInit {
   readonly categories = signal<CatalogCategory[]>([]);
   readonly themes = signal<CatalogTheme[]>([]);
   readonly loading = signal(false);
+  readonly loadError = signal(false);
   readonly submittingId = signal<number | null>(null);
   readonly showModal = signal(false);
   readonly wishlistLoading = signal(false);
@@ -1069,10 +1095,16 @@ export class PublicCatalogPageComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.catalogService.getThemes(true).subscribe({
+      next: t => this.themes.set(t),
+      error: () => this.toast.error('Impossible de charger les thèmes du catalogue.'),
+    });
+    this.loadProducts();
+  }
+
+  loadProducts(): void {
     const itemId = Number(this.route.snapshot.queryParams['item']) || null;
-
-    this.catalogService.getThemes(true).subscribe({ next: t => this.themes.set(t) });
-
+    this.loadError.set(false);
     this.loading.set(true);
     this.catalogService.getProducts()
       .pipe(finalize(() => this.loading.set(false)))
@@ -1088,7 +1120,7 @@ export class PublicCatalogPageComponent implements OnInit {
             if (found) this.detailProduct.set(found);
           }
         },
-        error: () => this.toast.error('Impossible de charger le catalogue.'),
+        error: () => this.loadError.set(true),
       });
   }
 

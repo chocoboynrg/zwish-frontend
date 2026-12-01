@@ -64,7 +64,7 @@ import { LucideAngularModule } from 'lucide-angular';
                     </div>
                     <div class="nav-dropdown-sep"></div>
                     <a routerLink="/app" class="nav-dropdown-item" (click)="avatarOpen.set(false)"
-                      >Dashboard</a
+                      >Accueil de mon espace</a
                     >
                     <a
                       routerLink="/app/events"
@@ -91,14 +91,16 @@ import { LucideAngularModule } from 'lucide-angular';
             }
           </div>
 
-          <button class="hamburger" (click)="menuOpen.set(!menuOpen())" aria-label="Menu">
+          <button type="button" class="hamburger" (click)="menuOpen.set(!menuOpen())"
+            aria-label="Menu" aria-controls="public-mobile-menu" [attr.aria-expanded]="menuOpen()">
             <span [class.open]="menuOpen()"></span>
             <span [class.open]="menuOpen()"></span>
             <span [class.open]="menuOpen()"></span>
           </button>
         </div>
 
-        <div class="mobile-menu" [class.open]="menuOpen()">
+        <nav id="public-mobile-menu" class="mobile-menu" [class.open]="menuOpen()"
+          [attr.inert]="menuOpen() ? null : ''" aria-label="Navigation principale">
           <a routerLink="/" (click)="menuOpen.set(false)">Accueil</a>
           <a routerLink="/catalog" (click)="menuOpen.set(false)">Catalogue</a>
           <a routerLink="/jackpots" (click)="menuOpen.set(false)">Cagnottes</a>
@@ -114,7 +116,7 @@ import { LucideAngularModule } from 'lucide-angular';
               >Créer un compte</a
             >
           }
-        </div>
+        </nav>
       </header>
 
       @if (avatarOpen()) {
@@ -493,7 +495,8 @@ import { LucideAngularModule } from 'lucide-angular';
         transition: max-height 0.3s;
       }
       .mobile-menu.open {
-        max-height: 500px;
+        max-height: calc(100dvh - 64px);
+        overflow-y: auto;
       }
       .mobile-menu a {
         color: rgba(255, 255, 255, 0.8);

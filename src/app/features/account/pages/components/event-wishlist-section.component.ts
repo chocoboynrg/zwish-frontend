@@ -22,7 +22,7 @@ type WishlistSort = 'DEFAULT' | 'TARGET_DESC' | 'REMAINING_DESC' | 'FUNDED_DESC'
       <!-- Header + toolbar -->
       <div class="wishlist-header">
         <div class="wishlist-header-left">
-          <h2>Wishlist</h2>
+          <h2>Liste de cadeaux</h2>
           @if (data?.wishlist?.length) {
             <span class="item-count-badge">
               {{ filteredWishlist.length }}
@@ -94,8 +94,17 @@ type WishlistSort = 'DEFAULT' | 'TARGET_DESC' | 'REMAINING_DESC' | 'FUNDED_DESC'
       @if (!data?.wishlist?.length) {
         <div class="empty-state">
           <div class="empty-icon">🎁</div>
-          <div class="empty-title">Wishlist vide</div>
-          <div class="empty-desc">Aucun item dans la wishlist pour le moment.</div>
+          <div class="empty-title">Aucun cadeau pour le moment</div>
+          @if (isManager && !data?.event?.isArchived) {
+            <div class="empty-desc">Commencez par choisir des cadeaux dans le catalogue.</div>
+            <button type="button" class="empty-catalog-btn" (click)="openCatalog.emit()">
+              Ajouter des cadeaux
+            </button>
+          } @else if (isManager) {
+            <div class="empty-desc">Cette liste de cadeaux est vide.</div>
+          } @else {
+            <div class="empty-desc">L'organisateur n'a pas encore ajouté de cadeaux à cette liste.</div>
+          }
         </div>
       }
 
@@ -372,6 +381,17 @@ type WishlistSort = 'DEFAULT' | 'TARGET_DESC' | 'REMAINING_DESC' | 'FUNDED_DESC'
       .empty-desc {
         color: #9ca3af;
         font-size: 0.88rem;
+      }
+      .empty-catalog-btn {
+        margin-top: 8px;
+        padding: 11px 18px;
+        border: 0;
+        border-radius: 10px;
+        background: #ffd700;
+        color: #111;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
       }
 
       /* ── GRILLE ── */
@@ -686,6 +706,7 @@ export class EventWishlistSectionComponent {
   @Input() reservationError = '';
   @Input() contributionLoading = false;
   @Input() reservationLoading = false;
+  @Input() isManager = false;
 
   @Output() wishlistSearchChange = new EventEmitter<string>();
   @Output() selectedFilterChange = new EventEmitter<WishlistFilter>();
@@ -693,6 +714,7 @@ export class EventWishlistSectionComponent {
   @Output() openItemDetail = new EventEmitter<WishlistItem>();
   @Output() handleContribution = new EventEmitter<WishlistItem>();
   @Output() reserveItem = new EventEmitter<number>();
+  @Output() openCatalog = new EventEmitter<void>();
 
   readonly formatAmount = formatAmount;
   readonly getFundingPercent = getFundingPercent;

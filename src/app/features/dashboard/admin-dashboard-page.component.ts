@@ -50,7 +50,7 @@ interface AdminDashboard {
       <!-- Header -->
       <div class="dash-header">
         <div>
-          <h1>Dashboard</h1>
+          <h1>Tableau de bord</h1>
           <p class="dash-date">{{ today }}</p>
         </div>
         <div class="header-pills">
@@ -58,13 +58,19 @@ interface AdminDashboard {
             <span class="pill-ok">✓ Aucune anomalie</span>
           }
           @if (d && d.summary.anomaliesCount > 0) {
-            <span class="pill-warn">⚠ {{ d.summary.anomaliesCount }} anomalie(s)</span>
+            <a routerLink="/admin/reconciliation" class="pill-warn">⚠ {{ d.summary.anomaliesCount }} anomalie(s) à consulter</a>
           }
         </div>
       </div>
 
       @if (loading) {
         <div class="loading">Chargement...</div>
+      }
+      @if (error && !loading) {
+        <div class="loading" role="alert">
+          <p>Impossible de charger le tableau de bord.</p>
+          <button type="button" class="qa-btn" (click)="load()">Réessayer</button>
+        </div>
       }
 
       @if (d) {
@@ -86,7 +92,7 @@ interface AdminDashboard {
             </div>
             <div class="kpi-body">
               <div class="kpi-val">{{ formatAmount(d.summary.succeededPaymentsAmount) }}</div>
-              <div class="kpi-label">Revenus totaux (XOF)</div>
+              <div class="kpi-label">Paiements confirmés (XOF)</div>
             </div>
             <div class="kpi-sub">{{ d.summary.succeededPayments }} paiements réussis</div>
           </div>
@@ -120,9 +126,9 @@ interface AdminDashboard {
           <!-- Revenue chart -->
           <div class="panel">
             <div class="panel-head">
-              <span class="panel-title">Revenus (30 jours)</span>
+              <span class="panel-title">Paiements confirmés (jours affichés)</span>
               <span class="panel-total"
-                >{{ formatAmount(d.summary.succeededPaymentsAmount) }} XOF</span
+                >{{ formatAmount(revenuePeriodTotal) }} XOF</span
               >
             </div>
             @if (chartBars.length > 0) {
@@ -137,7 +143,7 @@ interface AdminDashboard {
                 </div>
               </div>
             } @else {
-              <div class="empty-chart">Aucun revenu sur la période</div>
+              <div class="empty-chart">Aucune donnée de paiement à afficher</div>
             }
           </div>
           <!-- Recent payments -->
@@ -573,6 +579,7 @@ export class AdminDashboardPageComponent implements OnInit {
   private readonly http = inject(HttpClient);
 
   loading = true;
+  error = false;
   d: AdminDashboard | null = null;
   chartBars: { label: string; amount: number; pct: number }[] = [];
   today = new Date().toLocaleDateString('fr-FR', {
@@ -583,16 +590,34 @@ export class AdminDashboardPageComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.http.get<any>(`${environment.apiBaseUrl}/dashboard/admin`).subscribe({
+    this.load();
+  }
+
+  load(): void {
+    this.loading = true;
+    this.error = false;
+    this.d = null;
+    this.chartBars = [];
+    this.http.get<{ data: AdminDashboard }>(`${environment.apiBaseUrl}/dashboard/admin`).subscribe({
       next: (r) => {
         this.d = r?.data ?? null;
+        if (!this.d) {
+          this.error = true;
+          this.loading = false;
+          return;
+        }
         this.buildChart();
         this.loading = false;
       },
       error: () => {
+        this.error = true;
         this.loading = false;
       },
     });
+  }
+
+  get revenuePeriodTotal(): number {
+    return this.chartBars.reduce((total, day) => total + day.amount, 0);
   }
 
   buildChart(): void {

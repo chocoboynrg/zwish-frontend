@@ -1,8 +1,9 @@
-import { Component, inject, computed } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, HostListener, inject, computed, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 import { NotificationCenterService } from '../../features/notifications/services/notification-center.service';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
@@ -13,7 +14,17 @@ import { LucideAngularModule } from 'lucide-angular';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, CommonModule, LucideAngularModule],
   template: `
     <div class="admin-shell">
-      <aside class="sidebar">
+      <header class="mobile-header">
+        <span>ZWish Admin</span>
+        <button type="button" class="menu-toggle" aria-controls="admin-sidebar"
+          [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
+          {{ menuOpen() ? 'Fermer le menu' : 'Menu administration' }}
+        </button>
+      </header>
+      @if (menuOpen()) {
+        <button type="button" class="mobile-overlay" aria-label="Fermer le menu" (click)="menuOpen.set(false)"></button>
+      }
+      <aside id="admin-sidebar" class="sidebar" [class.mobile-open]="menuOpen()">
         <div class="brand">
           <span class="brand-mark">Z</span>
           <span>ZWish Admin</span>
@@ -24,11 +35,11 @@ import { LucideAngularModule } from 'lucide-angular';
           <!-- Dashboard -->
           <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
             <lucide-icon name="home" [size]="18" color="currentColor" [strokeWidth]="1.8" />
-            Dashboard
+            Tableau de bord
           </a>
 
-          <!-- Utilisateurs & Activité -->
-          <div class="nav-group-label">Utilisateurs & Activité</div>
+          <details class="nav-group" routerLinkActive #activity="routerLinkActive" [open]="activity.isActive">
+          <summary class="nav-group-label">Utilisateurs & activité</summary>
           <a routerLink="/admin/users" routerLinkActive="active">
             <lucide-icon name="user" [size]="18" color="currentColor" [strokeWidth]="1.8" />
             Utilisateurs
@@ -41,9 +52,10 @@ import { LucideAngularModule } from 'lucide-angular';
             <lucide-icon name="package" [size]="18" color="currentColor" [strokeWidth]="1.8" />
             Cagnottes
           </a>
+          </details>
 
-          <!-- Finances -->
-          <div class="nav-group-label">Finances</div>
+          <details class="nav-group" routerLinkActive #finance="routerLinkActive" [open]="finance.isActive">
+          <summary class="nav-group-label">Finances</summary>
           <a routerLink="/admin/payments" routerLinkActive="active">
             <lucide-icon name="credit-card" [size]="18" color="currentColor" [strokeWidth]="1.8" />
             Paiements
@@ -52,9 +64,10 @@ import { LucideAngularModule } from 'lucide-angular';
             <lucide-icon name="file-text" [size]="18" color="currentColor" [strokeWidth]="1.8" />
             Réconciliation
           </a>
+          </details>
 
-          <!-- Catalogue & Produits -->
-          <div class="nav-group-label">Catalogue & Produits</div>
+          <details class="nav-group" routerLinkActive #catalog="routerLinkActive" [open]="catalog.isActive">
+          <summary class="nav-group-label">Catalogue & produits</summary>
           <a routerLink="/admin/catalog" routerLinkActive="active">
             <lucide-icon name="package" [size]="18" color="currentColor" [strokeWidth]="1.8" />
             Catalogue
@@ -79,9 +92,10 @@ import { LucideAngularModule } from 'lucide-angular';
             <lucide-icon name="tag" [size]="18" color="currentColor" [strokeWidth]="1.8" />
             Promotions
           </a>
+          </details>
 
-          <!-- Commandes & Livraisons -->
-          <div class="nav-group-label">Commandes & Livraisons</div>
+          <details class="nav-group" routerLinkActive #delivery="routerLinkActive" [open]="delivery.isActive">
+          <summary class="nav-group-label">Commandes & livraisons</summary>
           <a routerLink="/admin/wishlist-tracker" routerLinkActive="active">
             <lucide-icon name="clock" [size]="18" color="currentColor" [strokeWidth]="1.8" />
             Suivi wishlist
@@ -102,9 +116,15 @@ import { LucideAngularModule } from 'lucide-angular';
             <lucide-icon name="alert-triangle" [size]="18" color="currentColor" [strokeWidth]="1.8" />
             Dates à définir
           </a>
+          </details>
 
-          <!-- Système -->
-          <div class="nav-group-label">Système</div>
+          <details class="nav-group" routerLinkActive #system="routerLinkActive" [open]="system.isActive">
+          <summary class="nav-group-label">
+            Système
+            @if (unreadCount() > 0) {
+              <span class="summary-badge">{{ unreadCount() > 99 ? '99+' : unreadCount() }}</span>
+            }
+          </summary>
           <a routerLink="/admin/audit" routerLinkActive="active">
             <lucide-icon name="file-text" [size]="18" color="currentColor" [strokeWidth]="1.8" />
             Audit Logs
@@ -116,6 +136,7 @@ import { LucideAngularModule } from 'lucide-angular';
               <span class="notif-badge">{{ unreadCount() > 99 ? '99+' : unreadCount() }}</span>
             }
           </a>
+          </details>
 
         </nav>
 
@@ -166,6 +187,9 @@ import { LucideAngularModule } from 'lucide-angular';
         top: 0;
         height: 100vh;
         overflow-y: auto;
+      }
+      .mobile-header, .mobile-overlay {
+        display: none;
       }
       .brand {
         display: flex;
@@ -227,10 +251,14 @@ import { LucideAngularModule } from 'lucide-angular';
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: #334155;
-        padding: 14px 12px 4px;
+        color: #cbd5e1;
+        padding: 14px 12px;
         user-select: none;
+        cursor: pointer;
       }
+      .nav-group-label:hover { color: white; }
+      .summary-badge { margin-left: 8px; padding: 2px 6px; border-radius: 999px; background: #ef4444; color: white; }
+      .nav-group-label:focus-visible, .menu-toggle:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
 
       /* Sub-nav link (indented child) */
       .nav-sub {
@@ -361,6 +389,38 @@ import { LucideAngularModule } from 'lucide-angular';
       .content {
         overflow: auto;
         min-height: 100vh;
+        min-width: 0;
+      }
+      @media (max-width: 800px) {
+        .admin-shell { display: block; padding-top: 60px; }
+        .mobile-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          position: fixed;
+          inset: 0 0 auto;
+          height: 60px;
+          padding: 0 16px;
+          background: #0f172a;
+          color: white;
+          font-weight: 800;
+          z-index: 301;
+        }
+        .menu-toggle { background: #334155; border: 0; border-radius: 8px; padding: 10px 12px; color: white; font: inherit; cursor: pointer; }
+        .sidebar {
+          position: fixed;
+          top: 60px;
+          left: 0;
+          height: calc(100dvh - 60px);
+          width: min(300px, 85vw);
+          z-index: 300;
+          visibility: hidden;
+          transform: translateX(-100%);
+          transition: transform 0.2s, visibility 0.2s;
+        }
+        .sidebar.mobile-open { visibility: visible; transform: translateX(0); }
+        .mobile-overlay { display: block; position: fixed; inset: 60px 0 0; background: rgba(15, 23, 42, 0.55); border: 0; z-index: 299; }
+        .content { min-height: calc(100vh - 60px); }
       }
     `,
   ],
@@ -377,6 +437,19 @@ export class AdminLayoutComponent {
   readonly isSuperAdmin = computed(() => this.currentUser()?.platformRole === 'SUPER_ADMIN');
 
   readonly unreadCount = this.notificationCenter.unreadCount;
+  readonly menuOpen = signal(false);
+
+  constructor() {
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      takeUntilDestroyed(),
+    ).subscribe(() => this.menuOpen.set(false));
+  }
+
+  @HostListener('document:keydown.escape')
+  closeMenu(): void {
+    this.menuOpen.set(false);
+  }
 
   getInitials(name: string): string {
     return name

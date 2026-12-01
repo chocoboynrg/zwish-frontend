@@ -61,6 +61,27 @@ describe('account loading errors', () => {
     fixture.destroy();
   });
 
+  it('lets a keyboard user open a contribution detail', () => {
+    const fixture = TestBed.createComponent(MyContributionsPageComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.endsWith('/contributions/me')).flush({
+      data: {
+        items: [{
+          id: 2, amount: 10, currencyCode: 'XOF', status: 'CONFIRMED',
+          createdAt: '2026-01-01T00:00:00Z', wishlistItem: { title: 'Cadeau' },
+        }],
+        total: 1,
+      },
+    });
+    fixture.detectChanges();
+    const card = fixture.nativeElement.querySelector('[role="button"][tabindex="0"]') as HTMLElement;
+    expect(card.getAttribute('aria-label')).toContain('Cadeau');
+    card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Détail de la contribution');
+    fixture.destroy();
+  });
+
   it('does not present failed contribution loading as a zero total or no contribution', () => {
     const fixture = TestBed.createComponent(MyEventsPageComponent);
     fixture.detectChanges();
@@ -83,5 +104,8 @@ describe('account loading errors', () => {
       .flush(null, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Impossible de charger votre tableau de bord');
+    expect(fixture.nativeElement.querySelector('a[href="/app/events"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href="/app/payments"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href="/catalog"]')).toBeTruthy();
   });
 });

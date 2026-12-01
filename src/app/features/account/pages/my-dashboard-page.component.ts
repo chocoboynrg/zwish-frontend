@@ -30,6 +30,31 @@ import { AuthService } from '../../../core/services/auth.service';
       </section>
 
       <div class="dash-body">
+        <section aria-labelledby="quick-actions-title">
+          <h2 id="quick-actions-title" class="section-title">Que souhaitez-vous faire ?</h2>
+          <div class="shortcuts">
+            <a routerLink="/app/events" class="shortcut-card">
+              <lucide-icon name="calendar" [size]="24" color="currentColor" [strokeWidth]="1.8" />
+              <span>Retrouver mes événements</span>
+              <lucide-icon name="arrow-right" [size]="16" color="currentColor" [strokeWidth]="1.8" class="arrow" />
+            </a>
+            <a routerLink="/app/contributions" class="shortcut-card">
+              <lucide-icon name="star" [size]="24" color="currentColor" [strokeWidth]="1.8" />
+              <span>Suivre mes contributions</span>
+              <lucide-icon name="arrow-right" [size]="16" color="currentColor" [strokeWidth]="1.8" class="arrow" />
+            </a>
+            <a routerLink="/app/payments" class="shortcut-card">
+              <lucide-icon name="credit-card" [size]="24" color="currentColor" [strokeWidth]="1.8" />
+              <span>Suivre mes paiements</span>
+              <lucide-icon name="arrow-right" [size]="16" color="currentColor" [strokeWidth]="1.8" class="arrow" />
+            </a>
+            <a routerLink="/catalog" class="shortcut-card">
+              <lucide-icon name="shopping-cart" [size]="24" color="currentColor" [strokeWidth]="1.8" />
+              <span>Parcourir le catalogue</span>
+              <lucide-icon name="arrow-right" [size]="16" color="currentColor" [strokeWidth]="1.8" class="arrow" />
+            </a>
+          </div>
+        </section>
         <!-- Chargement -->
         @if (loading()) {
           <div class="loading-row">
@@ -91,7 +116,7 @@ import { AuthService } from '../../../core/services/auth.service';
             <div class="panel">
               <div class="panel-header">
                 <h2>J'organise</h2>
-                <a routerLink="/app/events" class="panel-link">Tout voir →</a>
+                <a routerLink="/app/events" [queryParams]="{ view: 'organized' }" class="panel-link">Tout voir →</a>
               </div>
               @if (data()!.organizedEvents.length === 0) {
                 <div class="empty-panel">
@@ -119,7 +144,7 @@ import { AuthService } from '../../../core/services/auth.service';
             <div class="panel">
               <div class="panel-header">
                 <h2>Je participe</h2>
-                <a routerLink="/app/events" class="panel-link">Tout voir →</a>
+                <a routerLink="/app/events" [queryParams]="{ view: 'joined' }" class="panel-link">Tout voir →</a>
               </div>
               @if (data()!.joinedEvents.length === 0) {
                 <div class="empty-panel">
@@ -142,29 +167,6 @@ import { AuthService } from '../../../core/services/auth.service';
                 </div>
               }
             </div>
-          </div>
-          <!-- Shortcuts -->
-          <div class="shortcuts">
-            <a routerLink="/app/contributions" class="shortcut-card">
-              <lucide-icon name="star" [size]="24" color="currentColor" [strokeWidth]="1.8" />
-              <span>Mes contributions</span>
-              <lucide-icon name="arrow-right" [size]="16" color="currentColor" [strokeWidth]="1.8" class="arrow" />
-            </a>
-            <a routerLink="/app/payments" class="shortcut-card">
-              <lucide-icon name="credit-card" [size]="24" color="currentColor" [strokeWidth]="1.8" />
-              <span>Mes paiements</span>
-              <lucide-icon name="arrow-right" [size]="16" color="currentColor" [strokeWidth]="1.8" class="arrow" />
-            </a>
-            <a routerLink="/catalog" class="shortcut-card">
-              <lucide-icon name="shopping-cart" [size]="24" color="currentColor" [strokeWidth]="1.8" />
-              <span>Parcourir le catalogue</span>
-              <lucide-icon name="arrow-right" [size]="16" color="currentColor" [strokeWidth]="1.8" class="arrow" />
-            </a>
-            <a routerLink="/app/events/new" class="shortcut-card shortcut-cta">
-              <lucide-icon name="plus" [size]="24" color="currentColor" [strokeWidth]="1.8" />
-              <span>Créer un événement</span>
-              <lucide-icon name="arrow-right" [size]="16" color="currentColor" [strokeWidth]="1.8" class="arrow" />
-            </a>
           </div>
         }
       </div>
@@ -437,6 +439,12 @@ import { AuthService } from '../../../core/services/auth.service';
       }
 
       /* SHORTCUTS */
+      .section-title {
+        margin: 0 0 14px;
+        color: #111;
+        font-size: 1.05rem;
+        font-weight: 800;
+      }
       .shortcuts {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
@@ -471,18 +479,6 @@ import { AuthService } from '../../../core/services/auth.service';
         color: #d1d5db;
         flex-shrink: 0;
       }
-      .shortcut-cta {
-        background: #111;
-        color: white;
-        border-color: #111;
-      }
-      .shortcut-cta svg {
-        color: white;
-      }
-      .shortcut-cta:hover {
-        background: #000;
-      }
-
       @media (max-width: 1100px) {
         .stats-grid {
           grid-template-columns: repeat(3, 1fr);

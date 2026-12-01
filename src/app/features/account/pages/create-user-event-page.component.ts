@@ -50,8 +50,7 @@ const EVENT_TYPES = [
                 <div class="section-content">
                   <h2>Quel type d'occasion ?</h2>
                   <p class="section-desc">
-                    Sélectionnez le type qui correspond le mieux à votre événement. Cela aide vos
-                    invités à comprendre le contexte.
+                    Facultatif : choisissez une occasion pour vous aider à nommer votre événement.
                   </p>
                   <div class="type-grid">
                     @for (t of eventTypes; track t.value) {
@@ -59,6 +58,7 @@ const EVENT_TYPES = [
                         type="button"
                         class="type-btn"
                         [class.selected]="selectedType() === t.value"
+                        [attr.aria-pressed]="selectedType() === t.value"
                         (click)="selectType(t)"
                       >
                         <span class="type-emoji">{{ t.emoji }}</span>
@@ -85,6 +85,7 @@ const EVENT_TYPES = [
                       <input
                         type="text"
                         formControlName="title"
+                        aria-label="Nom de l'événement"
                         placeholder="Ex : Mariage de Marie et Julien"
                         [class.invalid]="isInvalid('title')"
                         autocomplete="off"
@@ -122,6 +123,7 @@ const EVENT_TYPES = [
                       <input
                         type="datetime-local"
                         formControlName="eventDate"
+                        aria-label="Date et heure de l'événement"
                         [class.invalid]="isInvalid('eventDate')"
                         [min]="minDate"
                       />
@@ -149,6 +151,7 @@ const EVENT_TYPES = [
                   <div class="field">
                     <textarea
                       formControlName="description"
+                      aria-label="Message pour vos invités"
                       rows="4"
                       placeholder="Ex : Nous célébrons 10 ans d'amour ! Votre présence est le plus beau des cadeaux, mais si vous souhaitez contribuer..."
                       maxlength="500"
@@ -180,6 +183,7 @@ const EVENT_TYPES = [
                       type="button"
                       class="decider-btn"
                       [class.selected]="form.get('deliveryDecider')?.value === 'ORGANIZER'"
+                      [attr.aria-pressed]="form.get('deliveryDecider')?.value === 'ORGANIZER'"
                       (click)="form.patchValue({ deliveryDecider: 'ORGANIZER' })"
                     >
                       <span class="decider-icon">🎁</span>
@@ -190,6 +194,7 @@ const EVENT_TYPES = [
                       type="button"
                       class="decider-btn"
                       [class.selected]="form.get('deliveryDecider')?.value === 'CONTRIBUTOR'"
+                      [attr.aria-pressed]="form.get('deliveryDecider')?.value === 'CONTRIBUTOR'"
                       (click)="form.patchValue({ deliveryDecider: 'CONTRIBUTOR' })"
                     >
                       <span class="decider-icon">👥</span>
@@ -272,8 +277,8 @@ const EVENT_TYPES = [
               <div class="tip-item">
                 <div class="tip-dot"></div>
                 <span
-                  >Un <strong>lien de partage unique</strong> est généré pour que vos invités
-                  accèdent à votre wishlist.</span
+                  >Après la création, <strong>générez un lien d'invitation</strong> depuis la page
+                  de votre événement pour le partager avec vos invités.</span
                 >
               </div>
               <div class="tip-item">
@@ -813,7 +818,7 @@ export class CreateUserEventPageComponent {
 
   readonly loading = signal(false);
   readonly errorMessage = signal('');
-  readonly selectedType = signal('');
+  readonly selectedType = signal<string | null>(null);
 
   readonly eventTypes = EVENT_TYPES;
 
