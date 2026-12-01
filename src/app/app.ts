@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { GlobalLoaderComponent } from './shared/ui/global-loader.component';
@@ -11,6 +11,4 @@ import { ToastContainerComponent } from './shared/ui/toast-container.component';
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App {
-  protected readonly title = signal('wishlist-admin');
-}
+export class App {}

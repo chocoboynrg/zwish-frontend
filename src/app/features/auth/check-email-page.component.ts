@@ -35,6 +35,14 @@ import { LucideAngularModule } from 'lucide-angular';
             Le lien est valable <strong>24 heures</strong>. Après expiration, renvoyez un nouvel
             email.
           </div>
+        } @else if (emailSendFailed) {
+          <h1>Compte créé</h1>
+          <p class="card-desc">
+            Nous n'avons pas pu envoyer l'email de vérification. Vous pouvez réessayer ci-dessous.
+          </p>
+          @if (email) {
+            <div class="email-highlight">{{ email }}</div>
+          }
         } @else {
           <h1>Email envoyé ! 🎉</h1>
           <p class="card-desc">Nous avons envoyé un lien de vérification à :</p>
@@ -51,7 +59,7 @@ import { LucideAngularModule } from 'lucide-angular';
         @if (resendSuccess) {
           <div class="alert alert-success">
             <lucide-icon name="check-circle-2" [size]="16" color="currentColor" [strokeWidth]="1.8" />
-            Email renvoyé avec succès !
+            {{ resendMessage }}
           </div>
         }
         @if (resendError) {
@@ -68,7 +76,7 @@ import { LucideAngularModule } from 'lucide-angular';
             [disabled]="resendLoading || resendSuccess"
           >
             <lucide-icon name="refresh-cw" [size]="16" color="currentColor" [strokeWidth]="1.8" />
-            {{ resendLoading ? 'Envoi...' : 'Renvoyer l'email' }}
+            {{ resendLoading ? 'Envoi...' : 'Renvoyer l’email' }}
           </button>
           <a routerLink="/login" class="btn-ghost">← Retour à la connexion</a>
         </div>
@@ -279,13 +287,16 @@ export class CheckEmailPageComponent implements OnInit {
 
   email = '';
   fromLogin = false;
+  emailSendFailed = false;
   resendLoading = false;
   resendSuccess = false;
+  resendMessage = '';
   resendError = '';
 
   ngOnInit(): void {
     this.email = this.route.snapshot.queryParams['email'] ?? '';
     this.fromLogin = this.route.snapshot.queryParams['from'] === 'login';
+    this.emailSendFailed = this.route.snapshot.queryParams['emailSent'] === '0';
   }
 
   resend(): void {
@@ -293,9 +304,10 @@ export class CheckEmailPageComponent implements OnInit {
     this.resendLoading = true;
     this.resendError = '';
     this.auth.resendVerification(this.email).subscribe({
-      next: () => {
+      next: (message) => {
         this.resendLoading = false;
         this.resendSuccess = true;
+        this.resendMessage = message;
       },
       error: (err: any) => {
         this.resendLoading = false;

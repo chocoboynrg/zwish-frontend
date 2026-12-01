@@ -39,7 +39,13 @@ import { AuthService } from '../../../core/services/auth.service';
           </div>
         }
 
-        @if (!loading() && data()) {
+        @if (!loading() && error()) {
+          <div role="alert">
+            <p>Impossible de charger votre tableau de bord.</p>
+            <button type="button" (click)="load()">Réessayer</button>
+          </div>
+        }
+        @if (!loading() && !error() && data()) {
           <!-- Stats -->
           <div class="stats-grid">
             <div class="stat-card">
@@ -527,14 +533,24 @@ export class MyDashboardPageComponent implements OnInit {
 
   readonly data = signal<MyDashboardResponse | null>(null);
   readonly loading = signal(true);
+  readonly error = signal(false);
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(false);
     this.dashService.getMyDashboard().subscribe({
       next: (d) => {
         this.data.set(d);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.error.set(true);
+        this.loading.set(false);
+      },
     });
   }
 }

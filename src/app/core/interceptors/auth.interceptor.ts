@@ -13,6 +13,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (
     req.url.includes('/auth/login') ||
     req.url.includes('/auth/register')||
+    req.url.includes('/auth/forgot-password') ||
+    req.url.includes('/auth/reset-password') ||
     req.url.includes('/auth/verify-email') ||
     req.url.includes('/auth/resend-verification')
   ) {

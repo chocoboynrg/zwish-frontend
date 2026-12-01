@@ -23,7 +23,7 @@ type OrgTab = 'upcoming' | 'past' | 'archived';
             <p>Vos wishlists et contributions en un seul endroit.</p>
           </div>
           <!-- Stats -->
-          @if (!loading()) {
+          @if (!loading() && !error()) {
             <div class="hero-kpis">
               <div class="kpi">
                 <div class="kpi-val">{{ joinedEvents().length }}</div>
@@ -31,7 +31,7 @@ type OrgTab = 'upcoming' | 'past' | 'archived';
               </div>
               <div class="kpi-sep"></div>
               <div class="kpi">
-                <div class="kpi-val">{{ confirmedContribAmount() | number: '1.0-0' }}</div>
+                <div class="kpi-val">{{ contributionsLoaded() ? (confirmedContribAmount() | number: '1.0-0') : '—' }}</div>
                 <div class="kpi-label">FCFA contribués</div>
               </div>
               <div class="kpi-sep"></div>
@@ -80,11 +80,23 @@ type OrgTab = 'upcoming' | 'past' | 'archived';
             Chargement...
           </div>
         }
+        @if (!loading() && error()) {
+          <div class="empty-block" role="alert">
+            <p>Impossible de charger vos événements.</p>
+            <button type="button" (click)="loadDashboard()">Réessayer</button>
+          </div>
+        }
+        @if (!loading() && !error() && contributionsError()) {
+          <div role="alert">
+            Impossible de charger vos contributions.
+            <button type="button" (click)="loadContributions()">Réessayer</button>
+          </div>
+        }
 
         <!-- ─────────────────────── -->
         <!-- ONGLET : JE PARTICIPE   -->
         <!-- ─────────────────────── -->
-        @if (!loading() && mainTab() === 'joined') {
+        @if (!loading() && !error() && mainTab() === 'joined') {
           @if (joinedEvents().length === 0) {
             <div class="empty-block">
               <div class="empty-icon">🎊</div>
@@ -144,7 +156,7 @@ type OrgTab = 'upcoming' | 'past' | 'archived';
                       </div>
                     }
                     <!-- Pas encore contribué -->
-                    @if (!getContrib(e.id)) {
+                    @if (contributionsLoaded() && !getContrib(e.id)) {
                       <div class="jcard-no-contrib">
                         <lucide-icon name="info" [size]="13" color="currentColor" [strokeWidth]="1.8" />
                         Vous n'avez pas encore contribué à cet événement.
@@ -164,7 +176,7 @@ type OrgTab = 'upcoming' | 'past' | 'archived';
         <!-- ─────────────────────── -->
         <!-- ONGLET : J'ORGANISE     -->
         <!-- ─────────────────────── -->
-        @if (!loading() && mainTab() === 'organized') {
+        @if (!loading() && !error() && mainTab() === 'organized') {
           <!-- Sous-onglets -->
           <div class="org-tabs">
             <button
@@ -860,6 +872,9 @@ export class MyEventsPageComponent implements OnInit {
   readonly data = signal<MyDashboardResponse | null>(null);
   readonly contributions = signal<MyContributionItem[]>([]);
   readonly loading = signal(true);
+  readonly error = signal(false);
+  readonly contributionsLoaded = signal(false);
+  readonly contributionsError = signal(false);
   readonly mainTab = signal<MainTab>('joined');
   readonly orgTab = signal<OrgTab>('upcoming');
 
@@ -908,16 +923,34 @@ export class MyEventsPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadDashboard();
+    this.loadContributions();
+  }
+
+  loadDashboard(): void {
+    this.loading.set(true);
+    this.error.set(false);
     this.dashService.getMyDashboard().subscribe({
       next: (d) => {
         this.data.set(d);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.error.set(true);
+        this.loading.set(false);
+      },
     });
+  }
+
+  loadContributions(): void {
+    this.contributionsLoaded.set(false);
+    this.contributionsError.set(false);
     this.contribService.getMine().subscribe({
-      next: (r) => this.contributions.set(r.items),
-      error: () => {},
+      next: (r) => {
+        this.contributions.set(r.items);
+        this.contributionsLoaded.set(true);
+      },
+      error: () => this.contributionsError.set(true),
     });
   }
 

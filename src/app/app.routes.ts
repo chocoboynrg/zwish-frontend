@@ -1,253 +1,360 @@
 import { Routes } from '@angular/router';
-import { LoginPageComponent } from './features/auth/login-page.component';
-import { RegisterPageComponent } from './features/auth/register-page.component';
-import { CheckEmailPageComponent } from './features/auth/check-email-page.component';
-import { VerifyEmailPageComponent } from './features/auth/verify-email-page.component';
-
-import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
-import { AdminDashboardPageComponent } from './features/dashboard/admin-dashboard-page.component';
-import { CatalogAdminPageComponent } from './features/catalog/pages/catalog-admin-page.component';
-import { CatalogSalesAdminPageComponent } from './features/catalog/pages/catalog-sales-admin-page.component';
-import { WishlistTrackerAdminPageComponent } from './features/events/pages/wishlist-tracker-admin-page.component';
-import { ProductRequestsAdminPageDecoupledComponent as ProductRequestsAdminPageComponent } from './features/product-requests/pages/product-requests-admin-page.decoupled.component';
-import { ProductRequestsAssignmentPageComponent } from './features/product-requests/pages/product-requests-assignment-page.component';
-import { NotificationsPageComponent } from './features/notifications/pages/notifications-page.component';
-import { EventsAdminPageComponent } from './features/events/pages/events-admin-page.component';
-import { EventDetailAdminPageComponent } from './features/events/pages/event-detail-admin-page.component';
 
 import { authGuard } from './core/guards/auth.guard';
 import { adminGuard } from './core/guards/admin.guard';
 import { superAdminGuard } from './core/guards/super-admin.guard';
 
-import { MyDashboardPageComponent } from './features/account/pages/my-dashboard-page.component';
-import { MyContributionsPageComponent } from './features/account/pages/my-contributions-page.component';
-import { MyPaymentsPageComponent } from './features/account/pages/my-payments-page.component';
-import { JoinEventPageComponent } from './features/events/pages/join-event-page.component';
-import { UserLayoutComponent } from './layout/user-layout.component';
-import { MyEventsPageComponent } from './features/account/pages/my-events-page.component';
-import { EventUserDetailPageComponent } from './features/account/pages/event-user-detail-page.component';
-import { CreateUserEventPageComponent } from './features/account/pages/create-user-event-page.component';
-import { PaymentDetailPageComponent } from './features/account/pages/payment-detail-page.component';
-
-import { PublicLayoutComponent } from './layout/public-layout.component';
-import { PublicHomePageComponent } from './features/public/pages/public-home-page.component';
-import { HowItWorksPageComponent } from './features/public/pages/how-it-works-page.component';
-import { PublicCatalogPageComponent } from './features/public/pages/public-catalog-page.component';
-import { ProductRequestsPageComponent } from './features/product-requests/pages/product-requests-page.component';
-import { UsersAdminPageComponent } from './features/users/pages/users-admin-page.component';
-import { UserDetailAdminPageComponent } from './features/users/pages/user-detail-admin-page.component';
-import { PaymentsAdminPageComponent } from './features/payments/pages/payments-admin-page.component';
-import { PaymentDetailAdminPageComponent } from './features/payments/pages/payment-detail-admin-page.component';
-import { AuditLogsAdminPageComponent } from './features/audit/pages/audit-logs-admin-page.component';
-import { ReconciliationAdminPageComponent } from './features/payments/pages/reconciliation-admin-page.component';
-import { NotificationsAdminPageComponent } from './features/notifications/pages/notifications-admin-page.component';
-import { JackpotPublicPageComponent } from './features/jackpot/pages/jackpot-public-page.component';
-import { JackpotListPublicPageComponent } from './features/jackpot/pages/jackpot-list-public-page.component';
-import { MyJackpotsPageComponent } from './features/jackpot/pages/my-jackpots-page.component';
-import { JackpotAdminPageComponent } from './features/jackpot/pages/jackpot-admin-page.component';
-import { JackpotDetailAdminPageComponent } from './features/jackpot/pages/jackpot-detail-admin-page.component';
-import { MyProfilePageComponent } from './features/account/pages/my-profile-page.component';
-import { MyReservationsPageComponent } from './features/account/pages/my-reservations-page.component';
-import { PromotionsAdminPageComponent } from './features/promotions/pages/promotions-admin-page.component';
-import { PurchaseOrdersAdminPageComponent } from './features/purchase-orders/pages/purchase-orders-admin-page.component';
-import { DeliveryOptionsAdminPageComponent } from './features/delivery-options/pages/delivery-options-admin-page.component';
-import { DeliverySelectionPageComponent } from './features/delivery-options/pages/delivery-selection-page.component';
-import { PendingDeliverySelectionsPageComponent } from './features/delivery-options/pages/pending-delivery-selections-page.component';
-import { PendingAdminDeliveryDatePageComponent } from './features/delivery-options/pages/pending-admin-delivery-date-page.component';
-import { DeliveryRulesPageComponent } from './features/delivery-options/pages/delivery-rules-page.component';
-
 export const routes: Routes = [
   {
     path: '',
-    component: PublicLayoutComponent,
+    loadComponent: () =>
+      import('./layout/public-layout.component').then((m) => m.PublicLayoutComponent),
     children: [
       {
         path: '',
-        component: PublicHomePageComponent,
+        loadComponent: () =>
+          import('./features/public/pages/public-home-page.component').then(
+            (m) => m.PublicHomePageComponent,
+          ),
       },
       {
         path: 'how-it-works',
-        component: HowItWorksPageComponent,
+        loadComponent: () =>
+          import('./features/public/pages/how-it-works-page.component').then(
+            (m) => m.HowItWorksPageComponent,
+          ),
       },
       {
         path: 'catalog',
-        component: PublicCatalogPageComponent,
+        loadComponent: () =>
+          import('./features/public/pages/public-catalog-page.component').then(
+            (m) => m.PublicCatalogPageComponent,
+          ),
       },
       {
         path: 'join/:shareToken',
-        component: JoinEventPageComponent,
+        loadComponent: () =>
+          import('./features/events/pages/join-event-page.component').then(
+            (m) => m.JoinEventPageComponent,
+          ),
       },
-      { 
-        path: 'jackpot/:shareToken', 
-        component: JackpotPublicPageComponent,
+      {
+        path: 'jackpot/:shareToken',
+        loadComponent: () =>
+          import('./features/jackpot/pages/jackpot-public-page.component').then(
+            (m) => m.JackpotPublicPageComponent,
+          ),
       },
-      { 
-        path: 'jackpots', 
-        component: JackpotListPublicPageComponent,
+      {
+        path: 'jackpots',
+        loadComponent: () =>
+          import('./features/jackpot/pages/jackpot-list-public-page.component').then(
+            (m) => m.JackpotListPublicPageComponent,
+          ),
       },
     ],
   },
-  { path: 'login', component: LoginPageComponent },
-  { path: 'register', component: RegisterPageComponent },
-  { path: 'check-email', component: CheckEmailPageComponent },
-  { path: 'verify-email', component: VerifyEmailPageComponent },
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/auth/login-page.component').then((m) => m.LoginPageComponent),
+  },
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./features/auth/register-page.component').then((m) => m.RegisterPageComponent),
+  },
+  {
+    path: 'check-email',
+    loadComponent: () =>
+      import('./features/auth/check-email-page.component').then((m) => m.CheckEmailPageComponent),
+  },
+  {
+    path: 'verify-email',
+    loadComponent: () =>
+      import('./features/auth/verify-email-page.component').then((m) => m.VerifyEmailPageComponent),
+  },
+  {
+    path: 'forgot-password',
+    loadComponent: () =>
+      import('./features/auth/forgot-password-page.component').then(
+        (m) => m.ForgotPasswordPageComponent,
+      ),
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () =>
+      import('./features/auth/reset-password-page.component').then(
+        (m) => m.ResetPasswordPageComponent,
+      ),
+  },
   {
     path: 'app',
-    component: UserLayoutComponent,
+    loadComponent: () =>
+      import('./layout/user-layout.component').then((m) => m.UserLayoutComponent),
     canActivate: [authGuard],
     children: [
       {
         path: '',
-        component: MyDashboardPageComponent,
+        loadComponent: () =>
+          import('./features/account/pages/my-dashboard-page.component').then(
+            (m) => m.MyDashboardPageComponent,
+          ),
       },
       {
         path: 'contributions',
-        component: MyContributionsPageComponent,
+        loadComponent: () =>
+          import('./features/account/pages/my-contributions-page.component').then(
+            (m) => m.MyContributionsPageComponent,
+          ),
       },
       {
         path: 'payments',
-        component: MyPaymentsPageComponent,
+        loadComponent: () =>
+          import('./features/account/pages/my-payments-page.component').then(
+            (m) => m.MyPaymentsPageComponent,
+          ),
       },
       {
         path: 'payments/:id',
-        component: PaymentDetailPageComponent,
+        loadComponent: () =>
+          import('./features/account/pages/payment-detail-page.component').then(
+            (m) => m.PaymentDetailPageComponent,
+          ),
       },
       {
         path: 'notifications',
-        component: NotificationsPageComponent,
+        loadComponent: () =>
+          import('./features/notifications/pages/notifications-page.component').then(
+            (m) => m.NotificationsPageComponent,
+          ),
       },
       {
         path: 'product-requests',
-        component: ProductRequestsPageComponent,
+        loadComponent: () =>
+          import('./features/product-requests/pages/product-requests-page.component').then(
+            (m) => m.ProductRequestsPageComponent,
+          ),
       },
       {
         path: 'events',
-        component: MyEventsPageComponent,
+        loadComponent: () =>
+          import('./features/account/pages/my-events-page.component').then(
+            (m) => m.MyEventsPageComponent,
+          ),
       },
       {
         path: 'events/new',
-        component: CreateUserEventPageComponent,
+        loadComponent: () =>
+          import('./features/account/pages/create-user-event-page.component').then(
+            (m) => m.CreateUserEventPageComponent,
+          ),
       },
       {
         path: 'events/:id',
-        component: EventUserDetailPageComponent,
+        loadComponent: () =>
+          import('./features/account/pages/event-user-detail-page.component').then(
+            (m) => m.EventUserDetailPageComponent,
+          ),
       },
       {
         path: 'jackpot',
-        component: MyJackpotsPageComponent,
+        loadComponent: () =>
+          import('./features/jackpot/pages/my-jackpots-page.component').then(
+            (m) => m.MyJackpotsPageComponent,
+          ),
       },
       {
         path: 'profile',
-        component: MyProfilePageComponent,
+        loadComponent: () =>
+          import('./features/account/pages/my-profile-page.component').then(
+            (m) => m.MyProfilePageComponent,
+          ),
       },
       {
         path: 'reservations',
-        component: MyReservationsPageComponent,
+        loadComponent: () =>
+          import('./features/account/pages/my-reservations-page.component').then(
+            (m) => m.MyReservationsPageComponent,
+          ),
       },
       {
         path: 'delivery/:wishlistItemId',
-        component: DeliverySelectionPageComponent,
+        loadComponent: () =>
+          import('./features/delivery-options/pages/delivery-selection-page.component').then(
+            (m) => m.DeliverySelectionPageComponent,
+          ),
       },
     ],
   },
   {
     path: 'admin',
-    component: AdminLayoutComponent,
+    loadComponent: () =>
+      import('./layout/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     canActivate: [authGuard, adminGuard],
     children: [
       {
         path: '',
-        component: AdminDashboardPageComponent,
+        loadComponent: () =>
+          import('./features/dashboard/admin-dashboard-page.component').then(
+            (m) => m.AdminDashboardPageComponent,
+          ),
       },
       {
         path: 'events',
-        component: EventsAdminPageComponent,
+        loadComponent: () =>
+          import('./features/events/pages/events-admin-page.component').then(
+            (m) => m.EventsAdminPageComponent,
+          ),
       },
       {
         path: 'events/:id',
-        component: EventDetailAdminPageComponent,
+        loadComponent: () =>
+          import('./features/events/pages/event-detail-admin-page.component').then(
+            (m) => m.EventDetailAdminPageComponent,
+          ),
       },
       {
         path: 'catalog',
-        component: CatalogAdminPageComponent,
+        loadComponent: () =>
+          import('./features/catalog/pages/catalog-admin-page.component').then(
+            (m) => m.CatalogAdminPageComponent,
+          ),
       },
       {
         path: 'catalog-sales',
-        component: CatalogSalesAdminPageComponent,
+        loadComponent: () =>
+          import('./features/catalog/pages/catalog-sales-admin-page.component').then(
+            (m) => m.CatalogSalesAdminPageComponent,
+          ),
         canActivate: [superAdminGuard],
       },
       {
         path: 'wishlist-tracker',
-        component: WishlistTrackerAdminPageComponent,
+        loadComponent: () =>
+          import('./features/events/pages/wishlist-tracker-admin-page.component').then(
+            (m) => m.WishlistTrackerAdminPageComponent,
+          ),
       },
       {
         path: 'product-requests/assignment',
-        component: ProductRequestsAssignmentPageComponent,
+        loadComponent: () =>
+          import('./features/product-requests/pages/product-requests-assignment-page.component').then(
+            (m) => m.ProductRequestsAssignmentPageComponent,
+          ),
         canActivate: [superAdminGuard],
       },
       {
         path: 'product-requests',
-        component: ProductRequestsAdminPageComponent,
+        loadComponent: () =>
+          import('./features/product-requests/pages/product-requests-admin-page.decoupled.component').then(
+            (m) => m.ProductRequestsAdminPageDecoupledComponent,
+          ),
       },
       {
         path: 'notifications',
-        component: NotificationsAdminPageComponent,
+        loadComponent: () =>
+          import('./features/notifications/pages/notifications-admin-page.component').then(
+            (m) => m.NotificationsAdminPageComponent,
+          ),
       },
       {
         path: 'users',
-        component: UsersAdminPageComponent,
+        loadComponent: () =>
+          import('./features/users/pages/users-admin-page.component').then(
+            (m) => m.UsersAdminPageComponent,
+          ),
       },
       {
         path: 'users/:id',
-        component: UserDetailAdminPageComponent,
+        loadComponent: () =>
+          import('./features/users/pages/user-detail-admin-page.component').then(
+            (m) => m.UserDetailAdminPageComponent,
+          ),
       },
       {
         path: 'payments',
-        component: PaymentsAdminPageComponent,
+        loadComponent: () =>
+          import('./features/payments/pages/payments-admin-page.component').then(
+            (m) => m.PaymentsAdminPageComponent,
+          ),
       },
       {
         path: 'payments/:id',
-        component: PaymentDetailAdminPageComponent,
+        loadComponent: () =>
+          import('./features/payments/pages/payment-detail-admin-page.component').then(
+            (m) => m.PaymentDetailAdminPageComponent,
+          ),
       },
       {
         path: 'audit',
-        component: AuditLogsAdminPageComponent,
+        loadComponent: () =>
+          import('./features/audit/pages/audit-logs-admin-page.component').then(
+            (m) => m.AuditLogsAdminPageComponent,
+          ),
       },
       {
         path: 'reconciliation',
-        component: ReconciliationAdminPageComponent,
+        loadComponent: () =>
+          import('./features/payments/pages/reconciliation-admin-page.component').then(
+            (m) => m.ReconciliationAdminPageComponent,
+          ),
       },
       {
         path: 'jackpot',
-        component: JackpotAdminPageComponent,
+        loadComponent: () =>
+          import('./features/jackpot/pages/jackpot-admin-page.component').then(
+            (m) => m.JackpotAdminPageComponent,
+          ),
       },
       {
         path: 'jackpot/:id',
-        component: JackpotDetailAdminPageComponent,
+        loadComponent: () =>
+          import('./features/jackpot/pages/jackpot-detail-admin-page.component').then(
+            (m) => m.JackpotDetailAdminPageComponent,
+          ),
       },
       {
         path: 'promotions',
-        component: PromotionsAdminPageComponent,
+        loadComponent: () =>
+          import('./features/promotions/pages/promotions-admin-page.component').then(
+            (m) => m.PromotionsAdminPageComponent,
+          ),
       },
       {
         path: 'purchase-orders',
-        component: PurchaseOrdersAdminPageComponent,
+        loadComponent: () =>
+          import('./features/purchase-orders/pages/purchase-orders-admin-page.component').then(
+            (m) => m.PurchaseOrdersAdminPageComponent,
+          ),
       },
       {
         path: 'delivery-options',
-        component: DeliveryOptionsAdminPageComponent,
+        loadComponent: () =>
+          import('./features/delivery-options/pages/delivery-options-admin-page.component').then(
+            (m) => m.DeliveryOptionsAdminPageComponent,
+          ),
       },
       {
         path: 'delivery-pending',
-        component: PendingDeliverySelectionsPageComponent,
+        loadComponent: () =>
+          import('./features/delivery-options/pages/pending-delivery-selections-page.component').then(
+            (m) => m.PendingDeliverySelectionsPageComponent,
+          ),
       },
       {
         path: 'delivery-date-pending',
-        component: PendingAdminDeliveryDatePageComponent,
+        loadComponent: () =>
+          import('./features/delivery-options/pages/pending-admin-delivery-date-page.component').then(
+            (m) => m.PendingAdminDeliveryDatePageComponent,
+          ),
       },
       {
         path: 'delivery-rules/:wishlistItemId',
-        component: DeliveryRulesPageComponent,
+        loadComponent: () =>
+          import('./features/delivery-options/pages/delivery-rules-page.component').then(
+            (m) => m.DeliveryRulesPageComponent,
+          ),
       },
     ],
   },

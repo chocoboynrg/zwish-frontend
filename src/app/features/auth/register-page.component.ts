@@ -535,9 +535,11 @@ export class RegisterPageComponent {
     this.errorMessage = '';
     const { name, email, password } = this.form.getRawValue();
     this.auth.register({ name: name!, email: email!, password: password! }).subscribe({
-      next: () => {
+      next: ({ verificationEmailSent }) => {
         this.loading = false;
-        this.router.navigate(['/check-email'], { queryParams: { email } });
+        this.router.navigate(['/check-email'], {
+          queryParams: { email, ...(verificationEmailSent ? {} : { emailSent: '0' }) },
+        });
       },
       error: (err: any) => {
         this.loading = false;

@@ -546,8 +546,8 @@ export class LoginPageComponent implements OnInit {
       return;
     }
     this.auth.resendVerification(email).subscribe({
-      next: () => {
-        this.successMessage = 'Email de vérification envoyé !';
+      next: (message) => {
+        this.successMessage = message;
         this.showResend = false;
       },
       error: (err: unknown) => {

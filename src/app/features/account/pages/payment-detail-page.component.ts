@@ -43,7 +43,7 @@ import { MyPaymentItem, MyPaymentsService } from '../services/my-payments.servic
                   {{ getStatusEmoji(payment.status) }} {{ getStatusLabel(payment.status) }}
                 </div>
                 <div class="hero-item-name">
-                  {{ payment.contribution?.wishlistItem?.title ?? 'Transaction' }}
+                  {{ payment.contribution?.wishlistItem?.name ?? payment.contribution?.wishlistItem?.title ?? 'Transaction' }}
                 </div>
                 @if (payment.contribution?.event?.title) {
                   <div class="hero-event-name">
@@ -65,7 +65,7 @@ import { MyPaymentItem, MyPaymentsService } from '../services/my-payments.servic
               </div>
             </div>
             <!-- Action si paiement initié et URL disponible -->
-            @if (payment.status === 'INITIATED' && payment.paymentUrl) {
+            @if ((payment.status === 'INITIATED' || payment.status === 'PENDING') && payment.paymentUrl) {
               <div class="hero-action-bar">
                 <div class="action-bar-text">
                   <lucide-icon name="info" [size]="16" color="currentColor" [strokeWidth]="1.8" />
@@ -96,15 +96,25 @@ import { MyPaymentItem, MyPaymentsService } from '../services/my-payments.servic
               <div class="hero-action-bar retry-bar">
                 <div class="action-bar-text">
                   <lucide-icon name="refresh-cw" [size]="16" color="currentColor" [strokeWidth]="1.8" />
-                  Ce paiement peut être relancé immédiatement sans attendre l’expiration.
+                  Vous pouvez reprendre la session de paiement en cours.
                 </div>
                 <button class="btn-pay-now btn-retry" (click)="retryPayment()" [disabled]="recreating">
                   @if (recreating) {
-                    ⏳ Nouvelle tentative...
+                    ⏳ Ouverture...
                   } @else {
                     Reprendre le paiement
                   }
                 </button>
+              </div>
+            }
+            @if (payment.status === 'FAILED' && payment.contribution?.event?.id) {
+              <div class="hero-action-bar retry-bar">
+                <div class="action-bar-text">
+                  Ce paiement a échoué. Revenez à l’événement pour créer une nouvelle contribution.
+                </div>
+                <a class="btn-pay-now" [routerLink]="['/app/events', payment.contribution?.event?.id]">
+                  Voir l’événement
+                </a>
               </div>
             }
           }
@@ -258,7 +268,7 @@ import { MyPaymentItem, MyPaymentsService } from '../services/my-payments.servic
                       <div class="info-row">
                         <span class="info-label">Item wishlist</span>
                         <span class="info-val">{{
-                          payment.contribution!.wishlistItem!.title
+                          payment.contribution!.wishlistItem!.name ?? payment.contribution!.wishlistItem!.title
                         }}</span>
                       </div>
                     }
@@ -283,7 +293,7 @@ import { MyPaymentItem, MyPaymentsService } from '../services/my-payments.servic
               }
             </div>
             <!-- Alerte si URL de paiement disponible -->
-            @if (payment.status === 'INITIATED' && payment.paymentUrl) {
+            @if ((payment.status === 'INITIATED' || payment.status === 'PENDING') && payment.paymentUrl) {
               <div class="pending-banner">
                 <div class="pending-banner-left">
                   <div class="pending-banner-icon">⏳</div>
@@ -312,12 +322,12 @@ import { MyPaymentItem, MyPaymentsService } from '../services/my-payments.servic
                   <div>
                     <div class="pending-banner-title">Relancer le paiement</div>
                     <div class="pending-banner-desc">
-                      Une nouvelle tentative sera créée pour la même contribution, sans attendre la fin du délai actuel.
+                      La session existante sera réutilisée.
                     </div>
                   </div>
                 </div>
                 <button class="btn-pay-now-large btn-retry-large" (click)="retryPayment()" [disabled]="recreating">
-                  {{ recreating ? 'Création...' : 'Créer une nouvelle tentative' }}
+                  {{ recreating ? 'Ouverture...' : 'Reprendre le paiement' }}
                 </button>
               </div>
             }
@@ -933,7 +943,9 @@ export class PaymentDetailPageComponent implements OnInit {
   }
 
   canRetryPayment(): boolean {
-    return !!this.payment?.contribution?.id && this.payment.status !== 'SUCCEEDED';
+    return !!this.payment?.contribution?.id &&
+      !!this.payment.paymentUrl &&
+      (this.payment.status === 'INITIATED' || this.payment.status === 'PENDING');
   }
 
   retryPayment(): void {

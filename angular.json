@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "wishlist-admin": {
+    "zwish-web": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -83,13 +83,13 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "wishlist-admin:build:production"
+              "buildTarget": "zwish-web:build:production"
             },
             "staging": {
-              "buildTarget": "wishlist-admin:build:staging"
+              "buildTarget": "zwish-web:build:staging"
             },
             "development": {
-              "buildTarget": "wishlist-admin:build:development"
+              "buildTarget": "zwish-web:build:development"
             }
           },
           "defaultConfiguration": "development"

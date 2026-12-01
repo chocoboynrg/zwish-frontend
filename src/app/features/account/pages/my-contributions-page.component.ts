@@ -73,7 +73,13 @@ type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'FAILED' | 'CANCELLED' 
         }
 
         <!-- Empty -->
-        @if (!loading() && filtered().length === 0) {
+        @if (!loading() && error()) {
+          <div class="empty-block" role="alert">
+            <p>Impossible de charger vos contributions.</p>
+            <button type="button" class="filter-btn" (click)="load()">Réessayer</button>
+          </div>
+        }
+        @if (!loading() && !error() && filtered().length === 0) {
           <div class="empty-block">
             <div class="empty-icon">⭐</div>
             <p>Aucune contribution{{ activeFilter() !== 'ALL' ? ' avec ce statut' : '' }}.</p>
@@ -82,7 +88,7 @@ type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'FAILED' | 'CANCELLED' 
         }
 
         <!-- Liste -->
-        @if (!loading() && filtered().length > 0) {
+        @if (!loading() && !error() && filtered().length > 0) {
           <div class="contrib-list">
             @for (c of filtered(); track c.id) {
               <div
@@ -847,6 +853,7 @@ export class MyContributionsPageComponent implements OnInit {
 
   readonly data = signal<MyContributionsResponse | null>(null);
   readonly loading = signal(true);
+  readonly error = signal(false);
   readonly activeFilter = signal<Filter>('ALL');
   readonly selectedContrib = signal<MyContributionItem | null>(null);
 
@@ -886,12 +893,21 @@ export class MyContributionsPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(false);
     this.service.getMine().subscribe({
       next: (d) => {
         this.data.set(d);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.error.set(true);
+        this.loading.set(false);
+      },
     });
   }
 

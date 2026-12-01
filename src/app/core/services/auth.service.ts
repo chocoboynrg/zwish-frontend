@@ -74,13 +74,16 @@ export class AuthService {
       .pipe(
         map((response) => response.data.item),
         tap((user) => {
-          this.tokenStorage.setUser(user);
-          this.currentUserSubject.next(user);
+          if (this.tokenStorage.getToken() === token) {
+            this.tokenStorage.setUser(user);
+            this.currentUserSubject.next(user);
+          }
         }),
         catchError((error: unknown) => {
           // ✅ On ne déconnecte QUE si le token est vraiment invalide/expiré (401)
           // Une erreur réseau ou serveur temporaire ne doit PAS déconnecter l'utilisateur
-          if (error instanceof HttpErrorResponse && error.status === 401) {
+          if (error instanceof HttpErrorResponse && error.status === 401 &&
+              this.tokenStorage.getToken() === token) {
             this.logout();
           }
           return of(null);
@@ -93,7 +96,7 @@ export class AuthService {
     password: string;
     name: string;
     phone?: string;
-  }): Observable<void> {
+  }): Observable<{ verificationEmailSent: boolean }> {
     const body: Record<string, unknown> = {
       email: payload.email,
       password: payload.password,
@@ -105,20 +108,32 @@ export class AuthService {
     }
 
     return this.http
-      .post<ApiResponse<unknown>>(
+      .post<ApiResponse<{ item: { verificationEmailSent: boolean } }>>(
         `${environment.apiBaseUrl}/auth/register`,
         body,
       )
-      .pipe(map(() => void 0));
+      .pipe(map((response) => response.data.item));
   }
 
-  resendVerification(email: string): Observable<void> {
+  resendVerification(email: string): Observable<string> {
     return this.http
       .post<ApiResponse<unknown>>(
         `${environment.apiBaseUrl}/auth/resend-verification`,
         { email },
       )
-      .pipe(map(() => void 0));
+      .pipe(map((response) => response.message));
+  }
+
+  forgotPassword(email: string): Observable<string> {
+    return this.http
+      .post<ApiResponse<unknown>>(`${environment.apiBaseUrl}/auth/forgot-password`, { email })
+      .pipe(map((response) => response.message));
+  }
+
+  resetPassword(token: string, password: string): Observable<string> {
+    return this.http
+      .post<ApiResponse<unknown>>(`${environment.apiBaseUrl}/auth/reset-password`, { token, password })
+      .pipe(map((response) => response.message));
   }
 
   verifyEmail(token: string): Observable<string> {

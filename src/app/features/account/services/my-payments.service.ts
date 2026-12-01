@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
@@ -39,7 +39,8 @@ export interface MyPaymentItem {
     } | null;
     wishlistItem?: {
       id: number;
-      title: string;
+      title?: string;
+      name?: string;
       fundingStatus?: string;
     } | null;
   } | null;
@@ -65,9 +66,15 @@ export class MyPaymentsService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiBaseUrl;
 
-  getMine(): Observable<MyPaymentsResponse> {
+  getMine(page = 1, filter = 'ALL'): Observable<MyPaymentsResponse> {
+    let params = new HttpParams().set('page', page).set('limit', 10);
+    if (filter === 'IN_PROGRESS') {
+      params = params.set('statusGroup', 'PENDING');
+    } else if (filter !== 'ALL') {
+      params = params.set('status', filter);
+    }
     return this.http
-      .get<ApiResponse<MyPaymentsResponse>>(`${this.apiUrl}/payments/me`)
+      .get<ApiResponse<MyPaymentsResponse>>(`${this.apiUrl}/payments/me`, { params })
       .pipe(map((response) => response.data));
   }
 

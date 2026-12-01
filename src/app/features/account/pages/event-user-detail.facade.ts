@@ -381,8 +381,8 @@ export class EventUserDetailFacade {
               contributionLoading: false,
               paymentFeedbackStatus: 'FAILED',
               paymentFeedbackVisible: true,
-              paymentFeedbackMessage: 'Contribution créée, mais paiement non initialisé.',
-              contributionError: 'Contribution créée, mais paiement non initialisé.',
+              paymentFeedbackMessage: 'Contribution créée, mais le paiement doit être vérifié. Consultez vos paiements avant de réessayer.',
+              contributionError: 'Contribution créée, mais le paiement doit être vérifié. Consultez vos paiements avant de réessayer.',
             });
             this.loadEvent();
           },

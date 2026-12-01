@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { CountdownTimerComponent } from '../../../shared/components/countdown-timer/countdown-timer.component';
 import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.service';
 
@@ -18,16 +19,11 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
             <h1>Mes paiements</h1>
             <p>Historique complet de vos transactions.</p>
           </div>
-          @if (!loading()) {
+          @if (!loading() && !error()) {
             <div class="hero-stats">
               <div class="hero-stat">
-                <strong>{{ succeededAmount() | number: '1.0-0' }} FCFA</strong>
-                <span>Total réussi</span>
-              </div>
-              <div class="hero-stat-sep"></div>
-              <div class="hero-stat">
-                <strong>{{ payments().length }}</strong>
-                <span>Transactions</span>
+                <strong>{{ total() }}</strong>
+                <span>{{ activeFilter() === 'ALL' ? 'Transactions' : 'Transactions filtrées' }}</span>
               </div>
             </div>
           }
@@ -41,12 +37,9 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
             <button
               class="filter-btn"
               [class.active]="activeFilter() === f.value"
-              (click)="activeFilter.set(f.value)"
+              (click)="selectFilter(f.value)"
             >
               {{ f.label }}
-              @if (getCount(f.value) > 0) {
-                <span class="filter-count">{{ getCount(f.value) }}</span>
-              }
             </button>
           }
         </div>
@@ -55,7 +48,14 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
           <div class="loading-state">Chargement...</div>
         }
 
-        @if (!loading() && filtered().length === 0) {
+        @if (error() && !loading()) {
+          <div class="empty-block" role="alert">
+            <p>Impossible de charger les paiements.</p>
+            <button type="button" class="filter-btn" (click)="loadPayments()">Réessayer</button>
+          </div>
+        }
+
+        @if (!loading() && !error() && payments().length === 0) {
           <div class="empty-block">
             <div class="empty-icon">💳</div>
             <p>Aucun paiement{{ activeFilter() !== 'ALL' ? ' avec ce statut' : '' }}.</p>
@@ -63,7 +63,7 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
         }
 
         <!-- Table -->
-        @if (!loading() && filtered().length > 0) {
+        @if (!loading() && !error() && payments().length > 0) {
           <div class="table-card">
             <div class="table-wrap">
               <table>
@@ -78,7 +78,7 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
                   </tr>
                 </thead>
                 <tbody>
-                  @for (p of filtered(); track p.id) {
+                  @for (p of payments(); track p.id) {
                     <tr>
                       <td class="mono muted">#{{ p.id }}</td>
                       <td class="event-cell">{{ p.contribution?.event?.title ?? '—' }}</td>
@@ -108,6 +108,17 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
             </div>
           </div>
         }
+        @if (!loading() && !error() && totalPages() > 1) {
+          <nav class="pagination" aria-label="Pagination des paiements">
+            <button type="button" (click)="changePage(page() - 1)" [disabled]="page() <= 1">
+              Précédent
+            </button>
+            <span>Page {{ page() }} sur {{ totalPages() }}</span>
+            <button type="button" (click)="changePage(page() + 1)" [disabled]="page() >= totalPages()">
+              Suivant
+            </button>
+          </nav>
+        }
       </div>
     </div>
   `,
@@ -116,6 +127,24 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
       .page-wrap {
         background: #f9fafb;
         min-height: calc(100vh - 64px);
+      }
+      .pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        margin-top: 20px;
+      }
+      .pagination button {
+        padding: 8px 14px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background: white;
+        cursor: pointer;
+      }
+      .pagination button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
       }
       .page-hero {
         background: #000;
@@ -353,45 +382,66 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
     `,
   ],
 })
-export class MyPaymentsPageComponent implements OnInit {
+export class MyPaymentsPageComponent implements OnInit, OnDestroy {
   private readonly service = inject(MyPaymentsService);
+  private request?: Subscription;
 
   readonly payments = signal<MyPaymentItem[]>([]);
   readonly loading = signal(true);
+  readonly error = signal(false);
+  readonly page = signal(1);
+  readonly total = signal(0);
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / 10)));
   readonly activeFilter = signal<string>('ALL');
 
   readonly filters = [
     { label: 'Tous', value: 'ALL' },
     { label: 'Réussis', value: 'SUCCEEDED' },
-    { label: 'En cours', value: 'INITIATED' },
+    { label: 'En cours', value: 'IN_PROGRESS' },
     { label: 'Échoués', value: 'FAILED' },
     { label: 'Remboursés', value: 'REFUNDED' },
   ];
 
-  readonly filtered = computed(() => {
-    const f = this.activeFilter();
-    if (f === 'ALL') return this.payments();
-    return this.payments().filter((p) => p.status === f);
-  });
-
-  readonly succeededAmount = computed(() =>
-    this.payments()
-      .filter((p) => p.status === 'SUCCEEDED')
-      .reduce((s, p) => s + Number(p.amount), 0),
-  );
-
-  getCount(f: string): number {
-    if (f === 'ALL') return this.payments().length;
-    return this.payments().filter((p) => p.status === f).length;
+  ngOnInit(): void {
+    this.loadPayments();
   }
 
-  ngOnInit(): void {
-    this.service.getMine().subscribe({
+  ngOnDestroy(): void {
+    this.request?.unsubscribe();
+  }
+
+  selectFilter(filter: string): void {
+    if (this.activeFilter() === filter) return;
+    this.activeFilter.set(filter);
+    this.page.set(1);
+    this.loadPayments();
+  }
+
+  changePage(page: number): void {
+    if (page < 1 || page > this.totalPages() || page === this.page()) return;
+    this.page.set(page);
+    this.loadPayments();
+  }
+
+  loadPayments(): void {
+    this.request?.unsubscribe();
+    this.loading.set(true);
+    this.error.set(false);
+    this.request = this.service.getMine(this.page(), this.activeFilter()).subscribe({
       next: (r) => {
         this.payments.set(r.items);
+        this.total.set(r.total);
+        if (this.page() > this.totalPages()) {
+          this.page.set(this.totalPages());
+          this.loadPayments();
+          return;
+        }
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.error.set(true);
+        this.loading.set(false);
+      },
     });
   }
 

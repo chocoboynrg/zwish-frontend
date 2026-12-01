@@ -251,6 +251,7 @@ import { ToastService } from '../../../core/services/toast.service';
             <option value="ORPHAN_SUCCESS">Paiement orphelin</option>
             <option value="EXPIRED_PENDING_ANOMALY">Expiré en attente</option>
             <option value="DUPLICATE_WEBHOOK_SIGNALS">Webhooks dupliqués</option>
+            <option value="PAYMENT_INITIALIZATION_UNCERTAIN">Initialisation à vérifier</option>
           </select>
         </div>
         <div class="table-card">
