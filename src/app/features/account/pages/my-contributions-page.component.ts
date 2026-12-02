@@ -10,7 +10,7 @@ import {
   MyContributionsResponse,
 } from '../services/my-contributions.service';
 
-type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'FAILED' | 'CANCELLED' | 'REFUNDED';
+type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'REFUND_PENDING' | 'FAILED' | 'CANCELLED' | 'REFUNDED';
 
 @Component({
   selector: 'app-my-contributions-page',
@@ -108,7 +108,7 @@ type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'FAILED' | 'CANCELLED' 
                 (keydown.space)="$event.preventDefault(); select(c)"
               >
                 <div class="contrib-card-left">
-                  <div class="contrib-item-icon">🎁</div>
+                  <div class="contrib-item-icon"><lucide-icon name="gift" [size]="24" aria-hidden="true" /></div>
                   <div class="contrib-info">
                     <div class="contrib-item-name">{{ c.wishlistItem?.title ?? '—' }}</div>
                     <div class="contrib-event-name">
@@ -199,7 +199,10 @@ type Filter = 'ALL' | 'AWAITING_PAYMENT' | 'CONFIRMED' | 'FAILED' | 'CANCELLED' 
             }
             <div class="detail-info-card">
               <div class="detail-info-label">Anonymat</div>
-              <div class="detail-info-value">{{ c.isAnonymous ? '🔒 Anonyme' : '👁 Visible' }}</div>
+              <div class="detail-info-value">
+                <lucide-icon [name]="c.isAnonymous ? 'lock' : 'eye'" [size]="16" aria-hidden="true" />
+                {{ c.isAnonymous ? 'Anonyme' : 'Visible' }}
+              </div>
             </div>
           </div>
           <!-- Message -->
@@ -878,6 +881,7 @@ export class MyContributionsPageComponent implements OnInit {
     { label: 'Toutes', value: 'ALL' as Filter },
     { label: 'En attente', value: 'AWAITING_PAYMENT' as Filter },
     { label: 'Confirmées', value: 'CONFIRMED' as Filter },
+    { label: 'Remboursement en cours', value: 'REFUND_PENDING' as Filter },
     { label: 'Échouées', value: 'FAILED' as Filter },
     { label: 'Annulées', value: 'CANCELLED' as Filter },
     { label: 'Remboursées', value: 'REFUNDED' as Filter },
@@ -931,6 +935,7 @@ export class MyContributionsPageComponent implements OnInit {
   getStatusLabel(s: string): string {
     const m: Record<string, string> = {
       CONFIRMED: 'Confirmée',
+      REFUND_PENDING: 'Remboursement en cours',
       AWAITING_PAYMENT: 'En attente',
       FAILED: 'Échouée',
       CANCELLED: 'Annulée',
@@ -961,6 +966,7 @@ export class MyContributionsPageComponent implements OnInit {
   getStatusDescription(s: string): string {
     const m: Record<string, string> = {
       CONFIRMED: 'Votre contribution a été validée avec succès.',
+      REFUND_PENDING: 'Votre contribution est retirée du financement ; le remboursement reste à effectuer.',
       AWAITING_PAYMENT: 'En attente de finalisation du paiement.',
       FAILED: 'Le paiement associé a échoué.',
       CANCELLED: 'Cette contribution a été annulée.',

@@ -48,6 +48,7 @@ const CAT_GRADIENTS: Record<string, string> = {
 
       <!-- CONTENT -->
       <div class="content">
+        <p>Les montants affichés correspondent aux paiements confirmés.</p>
 
         @if (loading()) {
           <div class="skeleton-grid">
@@ -107,7 +108,7 @@ const CAT_GRADIENTS: Record<string, string> = {
                   </div>
 
                   <div class="card-arrow">
-                    <span>Participer</span>
+                    <span>Voir la cagnotte</span>
                     <lucide-icon name="arrow-right" [size]="14" color="currentColor" [strokeWidth]="2" />
                   </div>
                 </div>

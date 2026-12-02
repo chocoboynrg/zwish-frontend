@@ -43,7 +43,7 @@ import { MyPaymentItem, MyPaymentsService } from '../services/my-payments.servic
                   {{ getStatusEmoji(payment.status) }} {{ getStatusLabel(payment.status) }}
                 </div>
                 <div class="hero-item-name">
-                  {{ payment.contribution?.wishlistItem?.name ?? payment.contribution?.wishlistItem?.title ?? 'Transaction' }}
+                  {{ payment.jackpot ? 'Cagnotte : ' + payment.jackpot.title : (payment.contribution?.wishlistItem?.name ?? payment.contribution?.wishlistItem?.title ?? 'Transaction') }}
                 </div>
                 @if (payment.contribution?.event?.title) {
                   <div class="hero-event-name">
@@ -62,6 +62,9 @@ import { MyPaymentItem, MyPaymentsService } from '../services/my-payments.servic
               <div class="hero-right">
                 <div class="hero-amount">{{ toNumber(payment.amount) | number: '1.0-0' }}</div>
                 <div class="hero-currency">{{ payment.currencyCode }}</div>
+                @if (payment.jackpot) {
+                  <div class="hero-currency">Contribution hors frais éventuels</div>
+                }
               </div>
             </div>
             <!-- Action si paiement initié et URL disponible -->
@@ -107,14 +110,20 @@ import { MyPaymentItem, MyPaymentsService } from '../services/my-payments.servic
                 </button>
               </div>
             }
-            @if (payment.status === 'FAILED' && payment.contribution?.event?.id) {
+            @if (payment.status === 'FAILED' && payment.contribution?.event?.id; as eventId) {
               <div class="hero-action-bar retry-bar">
                 <div class="action-bar-text">
                   Ce paiement a échoué. Revenez à l’événement pour créer une nouvelle contribution.
                 </div>
-                <a class="btn-pay-now" [routerLink]="['/app/events', payment.contribution?.event?.id]">
+                <a class="btn-pay-now" [routerLink]="['/app/events', eventId]">
                   Voir l’événement
                 </a>
+              </div>
+            }
+            @if (payment.status === 'FAILED' && payment.jackpot) {
+              <div class="hero-action-bar retry-bar">
+                <div class="action-bar-text">Ce paiement a échoué. Vérifiez son statut avant de réessayer.</div>
+                <a class="btn-pay-now" [routerLink]="['/jackpot', payment.jackpot.shareToken]">Voir la cagnotte</a>
               </div>
             }
           }

@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Eye, EyeOff, LucideAngularModule } from 'lucide-angular';
+import { CreditCard, Eye, EyeOff, Gift, Link, LucideAngularModule } from 'lucide-angular';
 import { routes } from './app.routes';
 import { TokenStorageService } from './core/services/token-storage.service';
 
@@ -16,7 +16,7 @@ describe('lazy route navigation', () => {
         provideRouter(routes),
         provideHttpClient(),
         provideHttpClientTesting(),
-        importProvidersFrom(LucideAngularModule.pick({ Eye, EyeOff })),
+        importProvidersFrom(LucideAngularModule.pick({ CreditCard, Eye, EyeOff, Gift, Link })),
       ],
     });
   });

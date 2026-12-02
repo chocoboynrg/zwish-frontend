@@ -7,12 +7,12 @@ import { EventsService } from '../../events/services/events.service';
 import { ToastService } from '../../../core/services/toast.service';
 
 const EVENT_TYPES = [
-  { emoji: '💍', label: 'Mariage', value: 'Mariage' },
-  { emoji: '🎂', label: 'Anniversaire', value: 'Anniversaire' },
-  { emoji: '👶', label: 'Baby Shower', value: 'Baby Shower' },
-  { emoji: '🎓', label: 'Diplôme', value: 'Diplôme' },
-  { emoji: '🎉', label: 'Fête', value: 'Fête' },
-  { emoji: '✨', label: 'Autre', value: '' },
+  { icon: 'heart', label: 'Mariage', value: 'Mariage' },
+  { icon: 'calendar', label: 'Anniversaire', value: 'Anniversaire' },
+  { icon: 'gift', label: 'Baby Shower', value: 'Baby Shower' },
+  { icon: 'award', label: 'Diplôme', value: 'Diplôme' },
+  { icon: 'star', label: 'Fête', value: 'Fête' },
+  { icon: 'calendar', label: 'Autre', value: '' },
 ];
 
 @Component({
@@ -61,7 +61,7 @@ const EVENT_TYPES = [
                         [attr.aria-pressed]="selectedType() === t.value"
                         (click)="selectType(t)"
                       >
-                        <span class="type-emoji">{{ t.emoji }}</span>
+                        <span class="type-emoji"><lucide-icon [name]="t.icon" [size]="24" aria-hidden="true" /></span>
                         <span class="type-label">{{ t.label }}</span>
                       </button>
                     }
@@ -186,7 +186,7 @@ const EVENT_TYPES = [
                       [attr.aria-pressed]="form.get('deliveryDecider')?.value === 'ORGANIZER'"
                       (click)="form.patchValue({ deliveryDecider: 'ORGANIZER' })"
                     >
-                      <span class="decider-icon">🎁</span>
+                      <span class="decider-icon"><lucide-icon name="gift" [size]="28" aria-hidden="true" /></span>
                       <span class="decider-label">Organisateur</span>
                       <span class="decider-hint">Vous choisissez pour chaque article</span>
                     </button>
@@ -197,7 +197,7 @@ const EVENT_TYPES = [
                       [attr.aria-pressed]="form.get('deliveryDecider')?.value === 'CONTRIBUTOR'"
                       (click)="form.patchValue({ deliveryDecider: 'CONTRIBUTOR' })"
                     >
-                      <span class="decider-icon">👥</span>
+                      <span class="decider-icon"><lucide-icon name="users" [size]="28" aria-hidden="true" /></span>
                       <span class="decider-label">Contributeurs</span>
                       <span class="decider-hint">Chaque contributeur choisit pour son don</span>
                     </button>
@@ -237,7 +237,7 @@ const EVENT_TYPES = [
             <div class="preview-card">
               <div class="preview-label">Aperçu</div>
               <div class="preview-body">
-                <div class="preview-emoji">{{ previewEmoji() }}</div>
+                <div class="preview-emoji"><lucide-icon [name]="previewIcon()" [size]="32" aria-hidden="true" /></div>
                 <div class="preview-title">{{ previewTitle() }}</div>
                 @if (previewDate()) {
                   <div class="preview-date">
@@ -252,7 +252,7 @@ const EVENT_TYPES = [
                   </div>
                 }
                 <div class="preview-wishlist">
-                  <div class="preview-wishlist-icon">🎁</div>
+                  <div class="preview-wishlist-icon"><lucide-icon name="gift" [size]="24" aria-hidden="true" /></div>
                   <div class="preview-wishlist-text">
                     <div class="pwt-title">Wishlist créée automatiquement</div>
                     <div class="pwt-sub">Ajoutez des produits après la création</div>
@@ -863,9 +863,9 @@ export class CreateUserEventPageComponent {
     }, 50);
   }
 
-  previewEmoji(): string {
+  previewIcon(): string {
     const t = EVENT_TYPES.find((e) => e.value === this.selectedType());
-    return t?.emoji ?? '✨';
+    return t?.icon ?? 'calendar';
   }
 
   previewTitle(): string {

@@ -4,7 +4,8 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { ApiResponse } from '../../../core/types/api-response.types';
-import { PurchaseOrder, PurchaseOrderStatus } from '../models/purchase-order.model';
+import { PurchaseDetails, PurchaseOrder, PurchaseOrderStatus } from '../models/purchase-order.model';
+import { ResolvedDeliveryAddress } from '../../events/services/delivery-address.service';
 
 @Injectable({ providedIn: 'root' })
 export class PurchaseOrdersService {
@@ -25,12 +26,24 @@ export class PurchaseOrdersService {
       .pipe(map((r) => r.data.item));
   }
 
+  getDeliveryAddress(id: number): Observable<ResolvedDeliveryAddress> {
+    return this.http
+      .get<ApiResponse<ResolvedDeliveryAddress>>(`${this.baseUrl}/${id}/delivery-address`)
+      .pipe(map((response) => response.data));
+  }
+
   updateStatus(
     id: number,
     payload: { status: PurchaseOrderStatus; adminNotes?: string },
   ): Observable<PurchaseOrder> {
     return this.http
       .patch<ApiResponse<{ item: PurchaseOrder }>>(`${this.baseUrl}/${id}/status`, payload)
+      .pipe(map((r) => r.data.item));
+  }
+
+  updatePurchaseDetails(id: number, payload: PurchaseDetails): Observable<PurchaseOrder> {
+    return this.http
+      .patch<ApiResponse<{ item: PurchaseOrder }>>(`${this.baseUrl}/${id}/purchase-details`, payload)
       .pipe(map((r) => r.data.item));
   }
 }

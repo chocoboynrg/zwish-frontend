@@ -103,7 +103,7 @@ type OrgTab = 'upcoming' | 'past' | 'archived';
         @if (!loading() && !error() && mainTab() === 'joined') {
           @if (joinedEvents().length === 0) {
             <div class="empty-block">
-              <div class="empty-icon">🎊</div>
+              <div class="empty-icon"><lucide-icon name="calendar" [size]="36" aria-hidden="true" /></div>
               <div class="empty-title">Aucun événement rejoint</div>
               <p>Demandez à l'organisateur son lien d'invitation, puis ouvrez-le pour rejoindre son événement.</p>
             </div>
@@ -218,7 +218,7 @@ type OrgTab = 'upcoming' | 'past' | 'archived';
           @if (currentOrg().length === 0) {
             <div class="empty-block">
               <div class="empty-icon">
-                {{ orgTab() === 'upcoming' ? '🎉' : orgTab() === 'past' ? '📅' : '📦' }}
+                <lucide-icon [name]="orgTab() === 'archived' ? 'package' : 'calendar'" [size]="36" aria-hidden="true" />
               </div>
               <div class="empty-title">{{ orgEmptyTitle() }}</div>
               <p>{{ orgEmptyDesc() }}</p>

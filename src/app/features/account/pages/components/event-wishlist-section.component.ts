@@ -1,8 +1,9 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
 import { UserEventView } from '../../../events/services/events.service';
+import { PurchaseOrderStatus } from '../../../purchase-orders/models/purchase-order.model';
 import {
   WishlistItem,
   formatAmount,
@@ -16,18 +17,18 @@ type WishlistSort = 'DEFAULT' | 'TARGET_DESC' | 'REMAINING_DESC' | 'FUNDED_DESC'
 @Component({
   selector: 'app-event-wishlist-section',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, LucideAngularModule],
+  imports: [FormsModule, DatePipe, DecimalPipe, LucideAngularModule],
   template: `
     <div class="wishlist-wrap">
       <!-- Header + toolbar -->
       <div class="wishlist-header">
         <div class="wishlist-header-left">
           <h2>Liste de cadeaux</h2>
-          @if (data?.wishlist?.length) {
+          @if (data?.wishlist?.length; as wishlistLength) {
             <span class="item-count-badge">
               {{ filteredWishlist.length }}
-              @if (filteredWishlist.length !== data?.wishlist?.length) {
-                <span> / {{ data?.wishlist?.length }}</span>
+              @if (filteredWishlist.length !== wishlistLength) {
+                <span> / {{ wishlistLength }}</span>
               }
               item{{ filteredWishlist.length > 1 ? 's' : '' }}
             </span>
@@ -93,7 +94,7 @@ type WishlistSort = 'DEFAULT' | 'TARGET_DESC' | 'REMAINING_DESC' | 'FUNDED_DESC'
       <!-- Vide total -->
       @if (!data?.wishlist?.length) {
         <div class="empty-state">
-          <div class="empty-icon">🎁</div>
+          <div class="empty-icon"><lucide-icon name="gift" [size]="36" aria-hidden="true" /></div>
           <div class="empty-title">Aucun cadeau pour le moment</div>
           @if (isManager && !data?.event?.isArchived) {
             <div class="empty-desc">Commencez par choisir des cadeaux dans le catalogue.</div>
@@ -111,7 +112,7 @@ type WishlistSort = 'DEFAULT' | 'TARGET_DESC' | 'REMAINING_DESC' | 'FUNDED_DESC'
       <!-- Aucun résultat filtre -->
       @if (data?.wishlist?.length && filteredWishlist.length === 0) {
         <div class="empty-state">
-          <div class="empty-icon">🔎</div>
+          <div class="empty-icon"><lucide-icon name="search" [size]="36" aria-hidden="true" /></div>
           <div class="empty-title">Aucun résultat</div>
           <div class="empty-desc">Modifiez votre recherche ou le filtre sélectionné.</div>
         </div>
@@ -133,7 +134,7 @@ type WishlistSort = 'DEFAULT' | 'TARGET_DESC' | 'REMAINING_DESC' | 'FUNDED_DESC'
                   <img [src]="item.imageUrl" [alt]="item.name" class="wish-img" />
                 }
                 @if (!item.imageUrl) {
-                  <div class="wish-img-placeholder">🎁</div>
+                  <div class="wish-img-placeholder"><lucide-icon name="gift" [size]="28" aria-hidden="true" /></div>
                 }
                 <!-- Badge statut -->
                 <div class="wish-badges">
@@ -156,6 +157,23 @@ type WishlistSort = 'DEFAULT' | 'TARGET_DESC' | 'REMAINING_DESC' | 'FUNDED_DESC'
               <!-- Contenu -->
               <div class="wish-content">
                 <div class="wish-name">{{ item.name }}</div>
+                @if (item.fundingStatus === 'FUNDED') {
+                  <p class="funded-next-step">
+                    @if (item.purchaseTracking; as tracking) {
+                      Suivi : {{ trackingLabel(tracking.status) }}
+                    } @else {
+                      Le financement ne confirme pas encore la commande ni la livraison.
+                    }
+                  </p>
+                  @if (item.purchaseTracking; as tracking) {
+                    <div class="funded-next-step">
+                      @if (tracking.orderedAt) { <div>Acheté ou commandé : {{ tracking.orderedAt | date:'dd/MM/yyyy' }}</div> }
+                      @if (tracking.receivedAt) { <div>Reçu chez Zwish : {{ tracking.receivedAt | date:'dd/MM/yyyy' }}</div> }
+                      @if (tracking.outForDeliveryAt) { <div>Départ en livraison : {{ tracking.outForDeliveryAt | date:'dd/MM/yyyy' }}</div> }
+                      @if (tracking.deliveredAt) { <div>Livré : {{ tracking.deliveredAt | date:'dd/MM/yyyy' }}</div> }
+                    </div>
+                  }
+                }
                 @if (item.price) {
                   <div class="wish-price">
                     {{ item.price | number:'1.0-0' }} XOF
@@ -495,6 +513,12 @@ type WishlistSort = 'DEFAULT' | 'TARGET_DESC' | 'REMAINING_DESC' | 'FUNDED_DESC'
         color: #111;
         line-height: 1.3;
       }
+      .funded-next-step {
+        margin: 0;
+        color: #4b5563;
+        font-size: 0.8rem;
+        line-height: 1.5;
+      }
       .wish-qty {
         font-size: 0.75rem;
         color: #9ca3af;
@@ -718,6 +742,18 @@ export class EventWishlistSectionComponent {
 
   readonly formatAmount = formatAmount;
   readonly getFundingPercent = getFundingPercent;
+
+  trackingLabel(status: PurchaseOrderStatus): string {
+    const labels: Record<PurchaseOrderStatus, string> = {
+      PENDING: 'achat en attente',
+      ORDERED: 'acheté ou commandé auprès du fournisseur',
+      RECEIVED: 'reçu chez Zwish',
+      OUT_FOR_DELIVERY: 'en cours de livraison',
+      DELIVERED: 'livré',
+      CANCELLED: 'commande annulée ; contactez Zwish pour la suite',
+    };
+    return labels[status];
+  }
 
   readonly filters: { label: string; value: WishlistFilter }[] = [
     { label: 'Tous', value: 'ALL' },

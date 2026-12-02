@@ -2,6 +2,7 @@
 
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { JackpotService } from '../services/jackpot.service';
 import { Jackpot, STATUS_META, JackpotStatus } from '../models/jackpot.model';
@@ -11,7 +12,7 @@ import { ToastService } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-my-jackpots-page',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, JackpotRequestModalComponent],
+  imports: [CommonModule, RouterLink, LucideAngularModule, JackpotRequestModalComponent],
   template: `
     <div class="page-wrap">
       <div class="page-hero">
@@ -29,6 +30,7 @@ import { ToastService } from '../../../core/services/toast.service';
       </div>
 
       <div class="page-body">
+        <p>Seuls les paiements confirmés sont inclus dans la progression.</p>
         @if (loading()) {
           <div class="loading-state">
             <div class="spinner"></div>
@@ -36,7 +38,14 @@ import { ToastService } from '../../../core/services/toast.service';
           </div>
         }
 
-        @if (!loading() && jackpots().length === 0) {
+        @if (!loading() && loadError()) {
+          <div class="empty-block" role="alert">
+            <p>Impossible de charger vos cagnottes.</p>
+            <button type="button" class="btn-yellow" (click)="load()">Réessayer</button>
+          </div>
+        }
+
+        @if (!loading() && !loadError() && jackpots().length === 0) {
           <div class="empty-block">
             <div class="empty-icon">💰</div>
             <div class="empty-title">Aucune cagnotte</div>
@@ -47,7 +56,7 @@ import { ToastService } from '../../../core/services/toast.service';
           </div>
         }
 
-        @if (!loading() && jackpots().length > 0) {
+        @if (!loading() && !loadError() && jackpots().length > 0) {
           <div class="jackpot-list">
             @for (j of jackpots(); track j.id) {
               <div class="jackpot-card">
@@ -55,6 +64,10 @@ import { ToastService } from '../../../core/services/toast.service';
                   <div class="card-icon">💰</div>
                   <div class="card-info">
                     <div class="card-title">{{ j.title }}</div>
+                    <p>{{ getMeta(j.status).desc }}</p>
+                    @if (j.status === 'REJECTED' && j.reviewComment) {
+                      <p>Motif : {{ j.reviewComment }}</p>
+                    }
                     <div class="card-meta">
                       <span class="vis-tag">{{
                         j.visibility === 'PUBLIC' ? '🌍 Public' : '🔒 Privé'
@@ -72,6 +85,10 @@ import { ToastService } from '../../../core/services/toast.service';
                         >{{ j.targetAmount | number: '1.0-0' }} {{ j.currencyCode }}</span
                       >
                     </div>
+                    <p>Paiements confirmés</p>
+                    @if (+j.legacyUnverifiedAmount > 0) {
+                      <p>Ancien montant à vérifier : {{ j.legacyUnverifiedAmount | number:'1.0-0' }} {{ j.currencyCode }}</p>
+                    }
                     <div class="progress-track">
                       <div class="progress-fill" [style.width]="getPct(j) + '%'"></div>
                     </div>
@@ -87,6 +104,7 @@ import { ToastService } from '../../../core/services/toast.service';
                   </span>
                   <!-- Lien de partage si APPROVED -->
                   @if (j.status === 'APPROVED') {
+                    <a class="btn-copy-link" [routerLink]="['/jackpot', j.shareToken]">Voir la cagnotte</a>
                     <button class="btn-copy-link" (click)="copyLink(j)">
                       {{ copiedId() === j.id ? '✓ Copié' : '🔗 Lien' }}
                     </button>
@@ -302,6 +320,12 @@ import { ToastService } from '../../../core/services/toast.service';
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      .card-info p {
+        margin: 4px 0;
+        color: #64748b;
+        font-size: 0.8rem;
+        line-height: 1.4;
+      }
       .card-meta {
         display: flex;
         align-items: center;
@@ -374,6 +398,7 @@ import { ToastService } from '../../../core/services/toast.service';
         font-size: 0.78rem;
         font-weight: 700;
         color: #6b7280;
+        text-decoration: none;
         cursor: pointer;
         transition: 0.15s;
       }
@@ -459,6 +484,7 @@ export class MyJackpotsPageComponent implements OnInit {
 
   readonly jackpots = signal<Jackpot[]>([]);
   readonly loading = signal(true);
+  readonly loadError = signal(false);
   readonly showModal = signal(false);
   readonly showCloseModal = signal(false);
   readonly jackpotToClose = signal<Jackpot | null>(null);
@@ -471,12 +497,16 @@ export class MyJackpotsPageComponent implements OnInit {
 
   load(): void {
     this.loading.set(true);
+    this.loadError.set(false);
     this.service.getMine().subscribe({
       next: (js) => {
         this.jackpots.set(js);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loadError.set(true);
+        this.loading.set(false);
+      },
     });
   }
 
@@ -500,7 +530,7 @@ export class MyJackpotsPageComponent implements OnInit {
     navigator.clipboard.writeText(url).then(() => {
       this.copiedId.set(j.id);
       setTimeout(() => this.copiedId.set(null), 2000);
-    });
+    }).catch(() => this.toast.error('Impossible de copier le lien de la cagnotte.'));
   }
 
   openCloseModal(j: Jackpot): void {

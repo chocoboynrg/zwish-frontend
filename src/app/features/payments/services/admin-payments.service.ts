@@ -22,9 +22,15 @@ export interface AdminPayment {
   confirmedAt: string | null;
   failedAt: string | null;
   refundedAt: string | null;
+  manualRefundPending?: boolean;
+  manualRefundPreparedBy?: number | null;
+  manualRefundReason?: string | null;
+  manualRefundReference?: string | null;
+  manualRefundRecordedBy?: number | null;
   createdAt: string;
   updatedAt: string;
   payer: { id: number; name: string; email: string } | null;
+  jackpot?: { id: number; title: string } | null;
   contribution: {
     id: number;
     status: string;
@@ -96,6 +102,7 @@ export interface AdminPaymentsQuery {
   page?: number;
   limit?: number;
   status?: string;
+  shadow?: 'true';
   provider?: string;
   search?: string;
   payerUserId?: number;
@@ -148,6 +155,7 @@ export class AdminPaymentsService {
     if (query.page) params = params.set('page', query.page);
     if (query.limit) params = params.set('limit', query.limit);
     if (query.status) params = params.set('status', query.status);
+    if (query.shadow) params = params.set('shadow', query.shadow);
     if (query.provider) params = params.set('provider', query.provider);
     if (query.search) params = params.set('search', query.search);
     if (query.payerUserId) params = params.set('payerUserId', query.payerUserId);
@@ -164,6 +172,20 @@ export class AdminPaymentsService {
     return this.http
       .get<any>(`${this.base}/admin/${id}`)
       .pipe(map((r) => r.data.item));
+  }
+
+  verifyJackpotProvider(id: number): Observable<{ paymentId: number; providerStatus: string; paymentStatus: PaymentStatus }> {
+    return this.http.post<{ data: { paymentId: number; providerStatus: string; paymentStatus: PaymentStatus } }>(
+      `${this.base}/admin/${id}/verify-provider`, {},
+    ).pipe(map(response => response.data));
+  }
+
+  prepareManualRefund(id: number, reason: string): Observable<unknown> {
+    return this.http.post(`${this.base}/admin/${id}/manual-refund/prepare`, { reason });
+  }
+
+  completeManualRefund(id: number, reference: string): Observable<unknown> {
+    return this.http.post(`${this.base}/admin/${id}/manual-refund/complete`, { reference });
   }
 
   refund(id: number, reason: string, note?: string): Observable<AdminPayment> {
@@ -233,6 +255,7 @@ export class AdminPaymentsService {
   exportCsv(query: AdminPaymentsQuery = {}): Observable<Blob> {
     let params = new HttpParams();
     if (query.status) params = params.set('status', query.status);
+    if (query.shadow) params = params.set('shadow', query.shadow);
     if (query.provider) params = params.set('provider', query.provider);
 
     return this.http.get(`${this.base}/admin/export`, { params, responseType: 'blob' });

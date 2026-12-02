@@ -13,6 +13,7 @@ import type {
   EventWishlistSort,
 } from '../models/event-wishlist.model';
 import type { EventDashboard } from '../models/event-dashboard.model';
+import type { PurchaseOrderStatus } from '../../purchase-orders/models/purchase-order.model';
 
 export interface EventOrganizerLite {
   id: number;
@@ -52,6 +53,13 @@ export interface UserEventWishlistItem {
   fundedAmount: number;
   remainingAmount: number;
   fundingStatus: string;
+  purchaseTracking?: {
+    status: PurchaseOrderStatus;
+    orderedAt: string | null;
+    receivedAt: string | null;
+    outForDeliveryAt: string | null;
+    deliveredAt: string | null;
+  } | null;
   reservationMode: string;
   isReserved: boolean;
   reservedByUserId?: number | null;

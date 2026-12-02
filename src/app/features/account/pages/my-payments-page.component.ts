@@ -3,13 +3,14 @@ import { Component, OnDestroy, OnInit, inject, signal, computed } from '@angular
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { LucideAngularModule } from 'lucide-angular';
 import { CountdownTimerComponent } from '../../../shared/components/countdown-timer/countdown-timer.component';
 import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.service';
 
 @Component({
   selector: 'app-my-payments-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, CountdownTimerComponent],
+  imports: [CommonModule, RouterLink, FormsModule, CountdownTimerComponent, LucideAngularModule],
   template: `
     <div class="page-wrap">
       <div class="page-hero">
@@ -58,7 +59,7 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
 
         @if (!loading() && !error() && payments().length === 0) {
           <div class="empty-block">
-            <div class="empty-icon">💳</div>
+            <div class="empty-icon"><lucide-icon name="credit-card" [size]="36" aria-hidden="true" /></div>
             <p>Aucun paiement{{ activeFilter() !== 'ALL' ? ' avec ce statut' : '' }}.</p>
           </div>
         }
@@ -71,7 +72,7 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
                 <thead>
                   <tr>
                     <th>ID</th>
-                    <th>Événement</th>
+                    <th>Objet</th>
                     <th>Montant</th>
                     <th>Statut</th>
                     <th>Date</th>
@@ -82,7 +83,7 @@ import { MyPaymentsService, MyPaymentItem } from '../services/my-payments.servic
                   @for (p of payments(); track p.id) {
                     <tr>
                       <td class="mono muted" data-label="Paiement">#{{ p.id }}</td>
-                      <td class="event-cell" data-label="Événement">{{ p.contribution?.event?.title ?? '—' }}</td>
+                      <td class="event-cell" data-label="Objet">{{ p.jackpot ? 'Cagnotte : ' + p.jackpot.title : (p.contribution?.event?.title ?? '—') }}</td>
                       <td class="amount-cell" data-label="Montant">
                         {{ p.amount | number: '1.0-0' }}
                         <span class="currency">{{ p.currencyCode }}</span>

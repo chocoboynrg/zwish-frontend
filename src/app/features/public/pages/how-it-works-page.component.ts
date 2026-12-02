@@ -112,9 +112,9 @@ import { LucideAngularModule } from 'lucide-angular';
                   <span>zwish.app/join/mariage-marie-2026</span>
                 </div>
                 <div class="share-chips">
-                  <span class="chip">📱 WhatsApp</span>
-                  <span class="chip">📧 Email</span>
-                  <span class="chip">📋 Copier</span>
+                  <span class="chip"><lucide-icon name="phone" [size]="16" aria-hidden="true" /> WhatsApp</span>
+                  <span class="chip"><lucide-icon name="mail" [size]="16" aria-hidden="true" /> Email</span>
+                  <span class="chip"><lucide-icon name="copy" [size]="16" aria-hidden="true" /> Copier</span>
                 </div>
               </div>
             </div>
@@ -133,9 +133,9 @@ import { LucideAngularModule } from 'lucide-angular';
                 est confirmée instantanément et visible sur le dashboard de l'organisateur.
               </p>
               <div class="payment-methods">
-                <div class="pay-method">📱 Mobile Money</div>
-                <div class="pay-method">💳 Carte bancaire</div>
-                <div class="pay-method">🏦 Virement</div>
+                <div class="pay-method"><lucide-icon name="phone" [size]="16" aria-hidden="true" /> Mobile Money</div>
+                <div class="pay-method"><lucide-icon name="credit-card" [size]="16" aria-hidden="true" /> Carte bancaire</div>
+                <div class="pay-method"><lucide-icon name="landmark" [size]="16" aria-hidden="true" /> Virement</div>
               </div>
             </div>
           </div>
@@ -153,7 +153,7 @@ import { LucideAngularModule } from 'lucide-angular';
               </p>
               <div class="finish-visual">
                 <div class="finish-card">
-                  <div class="finish-emoji">🎉</div>
+                  <div class="finish-emoji"><lucide-icon name="check-circle-2" [size]="32" aria-hidden="true" /></div>
                   <div>
                     <div class="finish-title">Robot Pâtissier — 100% financé !</div>
                     <div class="finish-sub">7 contributeurs · 450 000 XOF collectés</div>

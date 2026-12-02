@@ -107,5 +107,6 @@ describe('account loading errors', () => {
     expect(fixture.nativeElement.querySelector('a[href="/app/events"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('a[href="/app/payments"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('a[href="/catalog"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.shortcuts a').getAttribute('href')).toBe('/catalog');
   });
 });

@@ -9,6 +9,7 @@ import {
   AdminPaymentsResponse,
 } from '../services/admin-payments.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-payments-admin-page',
@@ -94,8 +95,9 @@ import { ToastService } from '../../../core/services/toast.service';
             [(ngModel)]="search"
             (ngModelChange)="onSearchChange()"
           />
-          <select [(ngModel)]="statusFilter" (ngModelChange)="loadPayments()">
+          <select [(ngModel)]="statusFilter" (ngModelChange)="page.set(1); loadPayments()">
             <option value="">Tous les statuts</option>
+            <option value="SHADOW">À l'ombre — remboursement en cours</option>
             <option value="INITIATED">INITIATED</option>
             <option value="PENDING">PENDING</option>
             <option value="SUCCEEDED">SUCCEEDED</option>
@@ -131,7 +133,7 @@ import { ToastService } from '../../../core/services/toast.service';
                     <th>Provider</th>
                     <th>Méthode</th>
                     <th>Statut</th>
-                    <th>Événement</th>
+                    <th>Objet</th>
                     <th>Date</th>
                     <th>Actions</th>
                   </tr>
@@ -167,17 +169,18 @@ import { ToastService } from '../../../core/services/toast.service';
                         <span class="badge" [ngClass]="getStatusBadge(p.status)">{{
                           p.status
                         }}</span>
+                        @if (p.manualRefundPending) { <span class="badge badge-gray">À l'ombre</span> }
                       </td>
-                      <td class="muted">{{ p.contribution?.event?.title ?? '—' }}</td>
+                      <td class="muted">{{ p.jackpot ? 'Cagnotte : ' + p.jackpot.title : (p.contribution?.event?.title ?? '—') }}</td>
                       <td class="date-cell">{{ p.createdAt | date: 'dd/MM/yy HH:mm' }}</td>
                       <td>
                         <div class="actions-cell">
                           <a [routerLink]="['/admin/payments', p.id]" class="btn-sm btn-view"
                             >Voir</a
                           >
-                          @if (p.status === 'SUCCEEDED') {
+                          @if (p.status === 'SUCCEEDED' && p.contribution && p.provider === 'OTHER' && p.providerTransactionId === 'mock-tx-' + p.id && !isProduction) {
                             <button class="btn-sm btn-warn" (click)="openRefundModal(p)">
-                              Rembourser
+                              Simuler un remboursement
                             </button>
                           }
                         </div>
@@ -252,16 +255,20 @@ import { ToastService } from '../../../core/services/toast.service';
             <option value="EXPIRED_PENDING_ANOMALY">Expiré en attente</option>
             <option value="DUPLICATE_WEBHOOK_SIGNALS">Webhooks dupliqués</option>
             <option value="PAYMENT_INITIALIZATION_UNCERTAIN">Initialisation à vérifier</option>
+            <option value="JACKPOT_WEBHOOK_UNPROCESSED">Notification cagnotte à vérifier</option>
           </select>
         </div>
         <div class="table-card">
           @if (recoLoading()) {
             <div class="loading-bar"></div>
           }
-          @if (!recoLoading() && recoIssues().length === 0) {
+          @if (!recoLoading() && recoError()) {
+            <p class="empty-state">Impossible de charger les anomalies. <button type="button" (click)="loadReconciliation()">Réessayer</button></p>
+          }
+          @if (!recoLoading() && !recoError() && recoIssues().length === 0) {
             <p class="empty-state">✅ Aucune anomalie détectée.</p>
           }
-          @if (recoIssues().length > 0) {
+          @if (!recoError() && recoIssues().length > 0) {
             <div class="issues-list">
               @for (issue of recoIssues(); track issue) {
                 <div class="issue-item" [ngClass]="'issue-' + issue.severity">
@@ -310,7 +317,7 @@ import { ToastService } from '../../../core/services/toast.service';
       @if (refundTarget()) {
         <div class="modal-backdrop" (click)="closeRefundModal()">
           <div class="modal" (click)="$event.stopPropagation()">
-            <h2>Rembourser le paiement #{{ refundTarget()?.id }}</h2>
+            <h2>Simuler le remboursement #{{ refundTarget()?.id }}</h2>
             <p class="modal-sub">
               {{ refundTarget()?.amount | number }} {{ refundTarget()?.currencyCode }} —
               {{ refundTarget()?.payer?.name }}
@@ -330,7 +337,7 @@ import { ToastService } from '../../../core/services/toast.service';
                 (click)="confirmRefund()"
                 [disabled]="!refundReason.trim() || refundLoading()"
               >
-                {{ refundLoading() ? '...' : 'Confirmer le remboursement' }}
+                {{ refundLoading() ? '...' : 'Confirmer la simulation' }}
               </button>
             </div>
           </div>
@@ -867,6 +874,7 @@ import { ToastService } from '../../../core/services/toast.service';
   ],
 })
 export class PaymentsAdminPageComponent implements OnInit {
+  readonly isProduction = environment.production;
   private readonly paymentsService = inject(AdminPaymentsService);
   private readonly toast = inject(ToastService);
 
@@ -893,6 +901,7 @@ export class PaymentsAdminPageComponent implements OnInit {
   readonly recoIssues = signal<any[]>([]);
   readonly recoSummary = signal<any>(null);
   readonly recoLoading = signal(false);
+  readonly recoError = signal(false);
   readonly recoPage = signal(1);
   recoSeverity = '';
   recoType = '';
@@ -923,7 +932,8 @@ export class PaymentsAdminPageComponent implements OnInit {
   loadPayments(): void {
     this.loading.set(true);
     const query: any = { page: this.page(), limit: 20 };
-    if (this.statusFilter) query.status = this.statusFilter;
+    if (this.statusFilter === 'SHADOW') query.shadow = 'true';
+    else if (this.statusFilter) query.status = this.statusFilter;
     if (this.providerFilter) query.provider = this.providerFilter;
     if (this.search.trim()) query.search = this.search.trim();
 
@@ -951,6 +961,7 @@ export class PaymentsAdminPageComponent implements OnInit {
 
   loadReconciliation(): void {
     this.recoLoading.set(true);
+    this.recoError.set(false);
     const query: any = { page: this.recoPage(), limit: 20 };
     if (this.recoSeverity) query.severity = this.recoSeverity;
     if (this.recoType) query.issueType = this.recoType;
@@ -963,6 +974,8 @@ export class PaymentsAdminPageComponent implements OnInit {
       },
       error: () => {
         this.recoLoading.set(false);
+        this.recoError.set(true);
+        this.recoSummary.set(null);
         this.toast.error('Erreur lors du chargement.');
       },
     });
@@ -1002,7 +1015,7 @@ export class PaymentsAdminPageComponent implements OnInit {
           );
           this.refundLoading.set(false);
           this.closeRefundModal();
-          this.toast.success(`Paiement #${updated.id} remboursé.`);
+          this.toast.success(`Remboursement simulé pour le paiement #${updated.id}.`);
         },
         error: (e) => {
           this.refundLoading.set(false);
@@ -1014,7 +1027,8 @@ export class PaymentsAdminPageComponent implements OnInit {
   exportCsv(): void {
     this.exporting.set(true);
     const query: any = {};
-    if (this.statusFilter) query.status = this.statusFilter;
+    if (this.statusFilter === 'SHADOW') query.shadow = 'true';
+    else if (this.statusFilter) query.status = this.statusFilter;
     if (this.providerFilter) query.provider = this.providerFilter;
 
     this.paymentsService.exportCsv(query).subscribe({

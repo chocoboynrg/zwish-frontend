@@ -8,6 +8,7 @@ export type ContributionStatus =
   | 'PENDING'
   | 'AWAITING_PAYMENT'
   | 'CONFIRMED'
+  | 'REFUND_PENDING'
   | 'FAILED'
   | 'CANCELLED'
   | 'REFUNDED';

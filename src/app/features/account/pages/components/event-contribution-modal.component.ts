@@ -139,6 +139,7 @@ type PaymentMethodChoice = 'MOBILE_MONEY' | 'BANK_TRANSFER' | 'CARD';
             <!-- Moyen de paiement -->
             <div class="field-group">
               <div class="field-label">Moyen de paiement</div>
+              <p>Le moyen définitif sera choisi sur FedaPay.</p>
               <div class="payment-methods">
                 <button
                   type="button"

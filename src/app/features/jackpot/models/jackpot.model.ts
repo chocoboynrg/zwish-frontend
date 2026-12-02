@@ -13,6 +13,7 @@ export interface Jackpot {
   imageUrl: string | null;
   targetAmount: number;
   collectedAmount: number;
+  legacyUnverifiedAmount: number;
   currencyCode: string;
   deadlineAt: string | null;
   status: JackpotStatus;

@@ -47,7 +47,7 @@ import {
   // Files & content
   FileText, File, Folder, FolderOpen, Clipboard,
   ClipboardList, ClipboardCheck, BookOpen,
-  Image, ImageOff,
+  Image, ImageOff, Camera,
   // Misc
   Hash, Percent, Award, Gift, Heart, Settings,
   Building2, Landmark, Boxes,
@@ -104,7 +104,7 @@ export const appConfig: ApplicationConfig = {
       // Files & content
       FileText, File, Folder, FolderOpen, Clipboard,
       ClipboardList, ClipboardCheck, BookOpen,
-      Image, ImageOff,
+      Image, ImageOff, Camera,
       // Misc
       Hash, Percent, Award, Gift, Heart, Settings,
       Building2, Landmark, Boxes,

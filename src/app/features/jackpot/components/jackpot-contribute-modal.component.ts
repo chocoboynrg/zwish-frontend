@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
-import { HttpClient } from '@angular/common/http';
-import { map } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { Jackpot } from '../models/jackpot.model';
-import { ToastService } from '../../../core/services/toast.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 const SUGGESTED = [500, 1_000, 2_500, 5_000, 10_000, 25_000];
 
@@ -18,7 +18,7 @@ interface ApiResp<T> {
 @Component({
   selector: 'app-jackpot-contribute-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
+  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule, RouterLink],
   template: `
     @if (show) {
       <div class="overlay" (click)="tryClose()"></div>
@@ -41,7 +41,7 @@ interface ApiResp<T> {
                 <span class="collected"
                   >{{ jackpot.collectedAmount | number: '1.0-0' }} {{ jackpot.currencyCode }}</span
                 >
-                <span class="sep">collectés sur</span>
+                <span class="sep">enregistrés sur</span>
                 <span class="target"
                   >{{ jackpot.targetAmount | number: '1.0-0' }} {{ jackpot.currencyCode }}</span
                 >
@@ -54,9 +54,18 @@ interface ApiResp<T> {
           }
           <!-- Erreur -->
           @if (error()) {
-            <div class="modal-error">{{ error() }}</div>
+            <div class="modal-error">{{ error() }} <a routerLink="/app/payments">Mes paiements</a></div>
           }
           <form [formGroup]="form" class="modal-body" novalidate>
+            @if (available() === null) {
+              <p>Vérification de la disponibilité du paiement…</p>
+            } @else if (!available()) {
+              <p>Le paiement des cagnottes est temporairement indisponible.</p>
+            } @else if (jackpot?.currencyCode !== 'XOF') {
+              <p>Le paiement est disponible uniquement pour les cagnottes en XOF.</p>
+            } @else {
+              <p>Vous serez redirigé vers le prestataire. La contribution apparaît après confirmation du paiement.</p>
+            }
             <!-- Montant -->
             <div class="field">
               <label class="field-label">Montant <span class="req">*</span></label>
@@ -78,12 +87,13 @@ interface ApiResp<T> {
                   formControlName="amount"
                   placeholder="Montant personnalisé"
                   min="500"
+                  step="1"
                   [class.invalid]="isInvalid('amount')"
                 />
                 <span class="price-suffix">{{ jackpot?.currencyCode ?? 'XOF' }}</span>
               </div>
               @if (isInvalid('amount')) {
-                <span class="field-err">Minimum 500 {{ jackpot?.currencyCode ?? 'XOF' }}.</span>
+                <span class="field-err">Saisissez un montant entier entre 500 et 9 999 999 999 XOF.</span>
               }
             </div>
             <!-- Message -->
@@ -101,12 +111,8 @@ interface ApiResp<T> {
               </div>
             </div>
             <!-- Anonyme -->
-            <label class="anon-toggle" (click)="toggleAnon()">
-              <div class="anon-checkbox" [class.checked]="form.get('isAnonymous')?.value">
-                @if (form.get('isAnonymous')?.value) {
-                  <lucide-icon name="check" [size]="12" color="white" [strokeWidth]="2" />
-                }
-              </div>
+            <label class="anon-toggle">
+            <input type="checkbox" formControlName="isAnonymous" />
               <span class="anon-label">Contribuer anonymement</span>
             </label>
             <!-- Footer -->
@@ -118,11 +124,11 @@ interface ApiResp<T> {
                 type="button"
                 class="btn-submit"
                 (click)="submit()"
-                [disabled]="loading() || form.invalid"
+                [disabled]="loading() || form.invalid || available() !== true || jackpot?.currencyCode !== 'XOF'"
               >
                 @if (!loading()) {
                   <lucide-icon name="plus" [size]="15" color="currentColor" [strokeWidth]="2" />
-                  Confirmer la contribution
+                  Continuer vers le paiement
                 }
                 @if (loading()) {
                   <div class="spinner"></div>
@@ -162,7 +168,8 @@ interface ApiResp<T> {
         flex-direction: column;
         box-shadow: 0 24px 80px rgba(0, 0, 0, 0.25);
         animation: slideUp 0.2s ease;
-        overflow: hidden;
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
       }
       @keyframes slideUp {
         from {
@@ -481,36 +488,25 @@ interface ApiResp<T> {
     `,
   ],
 })
-export class JackpotContributeModalComponent {
-  private _show = false;
-  @Input({ required: true })
-  set show(val: boolean) {
-    this._show = val;
-    if (val && this.initialAmount != null) {
-      setTimeout(() => this.form.patchValue({ amount: this.initialAmount }), 0);
-    }
-    if (!val) {
-      this.form.reset({ amount: null, message: '', isAnonymous: false });
-      this.error.set('');
-    }
-  }
-  get show(): boolean { return this._show; }
-
+export class JackpotContributeModalComponent implements OnChanges {
+  @Input({ required: true }) show = false;
   @Input() initialAmount: number | null = null;
   @Input() jackpot: Jackpot | null = null;
   @Output() close = new EventEmitter<void>();
   @Output() contributed = new EventEmitter<void>();
 
   private readonly http = inject(HttpClient);
-  private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
 
   readonly loading = signal(false);
+  readonly available = signal<boolean | null>(null);
   readonly error = signal('');
   readonly suggested = SUGGESTED;
 
   readonly form = this.fb.group({
-    amount: [null as number | null, [Validators.required, Validators.min(500)]],
+    amount: [null as number | null, [Validators.required, Validators.min(500), Validators.max(9999999999), Validators.pattern(/^\d+$/)]],
     message: ['', Validators.maxLength(255)],
     isAnonymous: [false],
   });
@@ -528,9 +524,23 @@ export class JackpotContributeModalComponent {
     return !!(c?.invalid && c.touched);
   }
 
-  toggleAnon(): void {
-    const current = this.form.get('isAnonymous')?.value;
-    this.form.patchValue({ isAnonymous: !current });
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['show'] && !this.show) {
+      this.form.reset({ amount: null, message: '', isAnonymous: false });
+      this.error.set('');
+    } else if (this.show && (changes['show'] || changes['initialAmount'])) {
+      this.form.patchValue({ amount: this.initialAmount });
+      if (changes['show']) {
+        this.available.set(null);
+        this.http.get<ApiResp<{ enabled: boolean }>>(`${environment.apiBaseUrl}/payments/jackpot/availability`).subscribe({
+          next: response => this.available.set(response.data.enabled),
+          error: () => {
+            this.available.set(false);
+            this.error.set('Impossible de vérifier la disponibilité du paiement. Fermez puis rouvrez cette fenêtre pour réessayer.');
+          },
+        });
+      }
+    }
   }
 
   tryClose(): void {
@@ -540,29 +550,42 @@ export class JackpotContributeModalComponent {
 
   submit(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid || !this.jackpot) return;
+    if (this.form.invalid || !this.jackpot || this.available() !== true || this.jackpot.currencyCode !== 'XOF') return;
+    if (!this.auth.isAuthenticated()) {
+      this.router.navigate(['/login'], { queryParams: { returnUrl: `/jackpot/${this.jackpot.shareToken}` } });
+      return;
+    }
     const raw = this.form.getRawValue();
     this.loading.set(true);
     this.error.set('');
 
     this.http
-      .post<ApiResp<unknown>>(`${environment.apiBaseUrl}/jackpot/${this.jackpot.id}/contribute`, {
+      .post<ApiResp<{ item: { id: number; status: string; paymentUrl: string | null } }>>(`${environment.apiBaseUrl}/payments/jackpot/${this.jackpot.id}/init`, {
         amount: Number(raw.amount),
         message: raw.message?.trim() || undefined,
         isAnonymous: raw.isAnonymous ?? false,
+        shareToken: this.jackpot.shareToken,
       })
-      .pipe(map((r) => r))
       .subscribe({
-        next: () => {
+        next: response => {
           this.loading.set(false);
-          this.toast.success('Merci pour votre contribution ! 🎉');
-          this.form.reset({ amount: null, message: '', isAnonymous: false });
-          this.contributed.emit();
-          this.close.emit();
+          if (!['INITIATED', 'PENDING'].includes(response.data.item.status)) {
+            this.router.navigate(['/app/payments', response.data.item.id]);
+            return;
+          }
+          if (!response.data.item.paymentUrl) {
+            this.error.set('Le lien de paiement est indisponible. Consultez vos paiements avant de réessayer.');
+            return;
+          }
+          window.location.assign(response.data.item.paymentUrl);
         },
-        error: (e: any) => {
+        error: (e: HttpErrorResponse) => {
           this.loading.set(false);
-          this.error.set(e?.error?.message ?? 'Erreur lors de la contribution.');
+          this.error.set(e.status === 503
+            ? 'Le paiement des cagnottes est temporairement indisponible.'
+            : e.status === 409
+            ? (typeof e.error?.message === 'string' ? e.error.message : 'Un paiement est déjà en cours. Consultez vos paiements.')
+            : 'Impossible de confirmer l’initialisation. Consultez vos paiements avant de réessayer.');
         },
       });
   }

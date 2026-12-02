@@ -118,7 +118,7 @@ import { LucideAngularModule } from 'lucide-angular';
                   }
                   @if (latestNotifications().length === 0) {
                     <div class="notif-drop-empty">
-                      <div>🔔</div>
+                      <div><lucide-icon name="bell" [size]="24" aria-hidden="true" /></div>
                       <span>Aucune notification</span>
                     </div>
                   }
@@ -233,11 +233,11 @@ import { LucideAngularModule } from 'lucide-angular';
         <nav id="user-mobile-nav" class="mobile-nav" [class.open]="mobileOpen()" [attr.inert]="mobileOpen() ? null : ''" aria-label="Navigation de mon espace">
           <a routerLink="/app" (click)="mobileOpen.set(false)">Accueil</a>
           <a routerLink="/app/events" (click)="mobileOpen.set(false)">Mes événements</a>
+          <a routerLink="/catalog" (click)="mobileOpen.set(false)">Catalogue</a>
           <a routerLink="/app/contributions" (click)="mobileOpen.set(false)">Mes contributions</a>
           <a routerLink="/app/payments" (click)="mobileOpen.set(false)">Mes paiements</a>
           <a routerLink="/app/reservations" (click)="mobileOpen.set(false)">Mes réservations</a>
           <a routerLink="/app/jackpot" (click)="mobileOpen.set(false)">Mes cagnottes</a>
-          <a routerLink="/catalog" (click)="mobileOpen.set(false)">Catalogue</a>
           <a routerLink="/app/product-requests" (click)="mobileOpen.set(false)">Mes demandes de produits</a>
           <a routerLink="/app/profile" (click)="mobileOpen.set(false)">Mon profil</a>
           @if (isAdmin()) {

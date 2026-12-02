@@ -50,6 +50,7 @@ const STATUS_META: Record<string, { label: string; cls: string }> = {
         <div class="alert-error">{{ error() }}</div>
       }
 
+      <p>Les montants de progression correspondent aux paiements confirmés. Les anciens montants non vérifiés sont affichés dans le détail.</p>
       @if (!loading() && filtered().length === 0) {
         <div class="empty-state">
           <div class="empty-icon">💰</div>
@@ -92,7 +93,7 @@ const STATUS_META: Record<string, { label: string; cls: string }> = {
                   @if (p.deadlineAt) {
                     <div class="stat-chip">
                       <lucide-icon name="calendar" [size]="13" color="currentColor" [strokeWidth]="1.8" />
-                      <span>{{ p.deadlineAt | date:'d MMM' }}</span>
+                      <span>{{ p.deadlineAt.slice(0, 10) + 'T00:00:00Z' | date:'d MMM':'UTC' }} (UTC)</span>
                     </div>
                   }
                 </div>

@@ -71,7 +71,7 @@ type StatusTab = 'all' | 'upcoming' | 'past' | 'archived';
       <!-- Empty -->
       @if (!loading() && filtered().length === 0) {
         <div class="empty-state">
-          <div class="empty-icon">📅</div>
+          <div class="empty-icon"><lucide-icon name="calendar" [size]="36" aria-hidden="true" /></div>
           <p>Aucun événement trouvé.</p>
         </div>
       }

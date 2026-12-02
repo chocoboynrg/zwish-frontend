@@ -52,6 +52,8 @@ describe('user navigation', () => {
       '/app/jackpot', '/catalog', '/app/product-requests', '/app/profile']) {
       expect(menu.querySelector(`a[href="${path}"]`)).toBeTruthy();
     }
+    expect(Array.from(menu.querySelectorAll('a')).slice(0, 3).map(link => link.getAttribute('href')))
+      .toEqual(['/app', '/app/events', '/catalog']);
     expect(menu.querySelector('a[href="/admin"]')).toBeNull();
     const paymentsLink = menu.querySelector('a[href="/app/payments"]')!;
     paymentsLink.addEventListener('click', (event) => event.preventDefault(), { once: true });

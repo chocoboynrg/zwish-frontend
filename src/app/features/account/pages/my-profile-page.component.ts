@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal, ElementRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '../../../core/services/auth.service';
 import { TokenStorageService } from '../../../core/services/token-storage.service';
 import { CurrentUser } from '../../../core/models/current-user.model';
@@ -11,7 +12,7 @@ import { ItemResponse } from '../../../core/types/api-response.types';
 @Component({
   selector: 'app-my-profile-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule],
   template: `
     <div class="page-wrap">
       <div class="page-hero">
@@ -39,7 +40,7 @@ import { ItemResponse } from '../../../core/types/api-response.types';
                 <div class="avatar-circle">{{ initials() }}</div>
               }
               <div class="avatar-overlay">
-                <span>📷</span>
+                <span><lucide-icon name="camera" [size]="22" aria-hidden="true" /></span>
               </div>
               @if (avatarUploading()) {
                 <div class="avatar-loading"><div class="spinner-sm"></div></div>
@@ -105,8 +106,9 @@ import { ItemResponse } from '../../../core/types/api-response.types';
                   placeholder="••••••••"
                   required
                 />
-                <button type="button" class="eye-btn" (click)="showCurrent.set(!showCurrent())">
-                  {{ showCurrent() ? '🙈' : '👁️' }}
+                <button type="button" class="eye-btn" (click)="showCurrent.set(!showCurrent())"
+                  [attr.aria-label]="showCurrent() ? 'Masquer le mot de passe actuel' : 'Afficher le mot de passe actuel'">
+                  <lucide-icon [name]="showCurrent() ? 'eye-off' : 'eye'" [size]="18" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -123,8 +125,9 @@ import { ItemResponse } from '../../../core/types/api-response.types';
                   minlength="8"
                   required
                 />
-                <button type="button" class="eye-btn" (click)="showNew.set(!showNew())">
-                  {{ showNew() ? '🙈' : '👁️' }}
+                <button type="button" class="eye-btn" (click)="showNew.set(!showNew())"
+                  [attr.aria-label]="showNew() ? 'Masquer le nouveau mot de passe' : 'Afficher le nouveau mot de passe'">
+                  <lucide-icon [name]="showNew() ? 'eye-off' : 'eye'" [size]="18" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -140,8 +143,9 @@ import { ItemResponse } from '../../../core/types/api-response.types';
                   placeholder="••••••••"
                   required
                 />
-                <button type="button" class="eye-btn" (click)="showConfirm.set(!showConfirm())">
-                  {{ showConfirm() ? '🙈' : '👁️' }}
+                <button type="button" class="eye-btn" (click)="showConfirm.set(!showConfirm())"
+                  [attr.aria-label]="showConfirm() ? 'Masquer la confirmation du mot de passe' : 'Afficher la confirmation du mot de passe'">
+                  <lucide-icon [name]="showConfirm() ? 'eye-off' : 'eye'" [size]="18" aria-hidden="true" />
                 </button>
               </div>
               @if (newPassword && confirmPassword && newPassword !== confirmPassword) {

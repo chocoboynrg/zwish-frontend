@@ -42,7 +42,7 @@ import { EventWishlistItem } from '../../events/models/event-wishlist.model';
       <!-- Non connecté -->
       @if (!auth.isAuthenticated() && !drawer.loading()) {
         <div class="drawer-empty">
-          <div class="empty-icon">🔒</div>
+          <div class="empty-icon"><lucide-icon name="lock" [size]="36" aria-hidden="true" /></div>
           <p>Connectez-vous pour voir votre wishlist.</p>
           <a routerLink="/login" class="btn-action" (click)="drawer.close()">Se connecter</a>
         </div>
@@ -51,7 +51,7 @@ import { EventWishlistItem } from '../../events/models/event-wishlist.model';
       <!-- Vide -->
       @if (auth.isAuthenticated() && !drawer.loading() && drawer.events().length === 0) {
         <div class="drawer-empty">
-          <div class="empty-icon">🎁</div>
+          <div class="empty-icon"><lucide-icon name="gift" [size]="36" aria-hidden="true" /></div>
           <p>Votre wishlist est vide. Parcourez le catalogue pour ajouter des idées cadeaux.</p>
           <a routerLink="/catalog" class="btn-action" (click)="drawer.close()">Voir le catalogue</a>
         </div>
@@ -98,7 +98,7 @@ import { EventWishlistItem } from '../../events/models/event-wishlist.model';
                         </div>
                       }
                       @if (!item.imageUrl) {
-                        <div class="wish-img wish-img-placeholder">🎁</div>
+                        <div class="wish-img wish-img-placeholder"><lucide-icon name="gift" [size]="24" aria-hidden="true" /></div>
                       }
                       <div class="wish-info">
                         <div class="wish-name">{{ item.name }}</div>

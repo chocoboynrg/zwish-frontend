@@ -5,25 +5,29 @@ import { LucideAngularModule } from 'lucide-angular';
 import { PurchaseOrdersService } from '../services/purchase-orders.service';
 import { PurchaseOrder, PurchaseOrderStatus } from '../models/purchase-order.model';
 import { ToastService } from '../../../core/services/toast.service';
+import { PurchaseOrderAddressComponent } from './purchase-order-address.component';
+import { PurchaseOrderDetailsComponent } from './purchase-order-details.component';
 
 const STATUS_META: Record<PurchaseOrderStatus, { label: string; color: string; bg: string; icon: string }> = {
-  PENDING:   { label: 'En attente',  color: '#92400e', bg: '#fef3c7', icon: '🕐' },
-  ORDERED:   { label: 'Commandé',    color: '#1d4ed8', bg: '#dbeafe', icon: '📦' },
-  DELIVERED: { label: 'Livré',       color: '#166534', bg: '#dcfce7', icon: '✅' },
+  PENDING:   { label: 'À acheter',  color: '#92400e', bg: '#fef3c7', icon: '' },
+  ORDERED:   { label: 'Acheté ou commandé', color: '#1d4ed8', bg: '#dbeafe', icon: '' },
+  RECEIVED: { label: 'Reçu chez Zwish', color: '#1d4ed8', bg: '#dbeafe', icon: '' },
+  OUT_FOR_DELIVERY: { label: 'En livraison', color: '#1d4ed8', bg: '#dbeafe', icon: '' },
+  DELIVERED: { label: 'Livré',       color: '#166534', bg: '#dcfce7', icon: '' },
   CANCELLED: { label: 'Annulé',      color: '#6b7280', bg: '#f3f4f6', icon: '✕'  },
 };
 
 @Component({
   selector: 'app-purchase-orders-admin-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, PurchaseOrderAddressComponent, PurchaseOrderDetailsComponent],
   template: `
     <div class="page">
       <div class="page-header">
         <div>
           <h1>Bons de commande</h1>
           <p class="subtitle">
-            {{ pendingCount() }} en attente · {{ orderedCount() }} commandés · {{ deliveredCount() }} livrés
+            {{ pendingCount() }} en attente · {{ orderedCount() }} achetés ou commandés · {{ deliveredCount() }} livrés
           </p>
         </div>
         <button class="btn-refresh" (click)="loadOrders()" [disabled]="loading()">
@@ -102,17 +106,31 @@ const STATUS_META: Record<PurchaseOrderStatus, { label: string; color: string; b
                   <div class="tl-item">
                     <div class="tl-dot tl-dot-done"></div>
                     <div class="tl-info">
-                      <span class="tl-label">Financement complété</span>
+                      <span class="tl-label">Bon de commande créé</span>
                       <span class="tl-date">{{ order.createdAt | date:'dd/MM/yy HH:mm' }}</span>
                     </div>
                   </div>
                   <div class="tl-item" [class.tl-inactive]="!order.orderedAt">
                     <div class="tl-dot" [class.tl-dot-done]="order.orderedAt"></div>
                     <div class="tl-info">
-                      <span class="tl-label">Commandé</span>
+                      <span class="tl-label">Acheté ou commandé</span>
                       @if (order.orderedAt) {
                         <span class="tl-date">{{ order.orderedAt | date:'dd/MM/yy HH:mm' }}</span>
                       }
+                    </div>
+                  </div>
+                  <div class="tl-item" [class.tl-inactive]="!order.receivedAt">
+                    <div class="tl-dot" [class.tl-dot-done]="order.receivedAt"></div>
+                    <div class="tl-info">
+                      <span class="tl-label">Reçu chez Zwish</span>
+                      @if (order.receivedAt) { <span class="tl-date">{{ order.receivedAt | date:'dd/MM/yy HH:mm' }}</span> }
+                    </div>
+                  </div>
+                  <div class="tl-item" [class.tl-inactive]="!order.outForDeliveryAt">
+                    <div class="tl-dot" [class.tl-dot-done]="order.outForDeliveryAt"></div>
+                    <div class="tl-info">
+                      <span class="tl-label">Départ en livraison</span>
+                      @if (order.outForDeliveryAt) { <span class="tl-date">{{ order.outForDeliveryAt | date:'dd/MM/yy HH:mm' }}</span> }
                     </div>
                   </div>
                   <div class="tl-item" [class.tl-inactive]="!order.deliveredAt">
@@ -126,6 +144,8 @@ const STATUS_META: Record<PurchaseOrderStatus, { label: string; color: string; b
                   </div>
                 </div>
 
+                <app-purchase-order-address [orderId]="order.id" />
+                <app-purchase-order-details [order]="order" />
                 <!-- Notes admin -->
                 @if (order.adminNotes) {
                   <div class="admin-notes">
@@ -135,24 +155,12 @@ const STATUS_META: Record<PurchaseOrderStatus, { label: string; color: string; b
                 }
 
                 <!-- Actions -->
-                @if (order.status === 'PENDING' || order.status === 'ORDERED') {
+                @if (nextStatus(order.status); as next) {
                   <div class="card-actions">
-                    @if (order.status === 'PENDING') {
-                      <button class="btn-action btn-order" (click)="openAction(order, 'ORDERED')">
-                        📦 Marquer comme commandé
-                      </button>
-                      <button class="btn-action btn-cancel" (click)="openAction(order, 'CANCELLED')">
-                        Annuler
-                      </button>
-                    }
-                    @if (order.status === 'ORDERED') {
-                      <button class="btn-action btn-deliver" (click)="openAction(order, 'DELIVERED')">
-                        ✅ Marquer comme livré
-                      </button>
-                      <button class="btn-action btn-cancel" (click)="openAction(order, 'CANCELLED')">
-                        Annuler
-                      </button>
-                    }
+                    <button class="btn-action btn-order" (click)="openAction(order, next)">
+                      {{ nextActionLabel(next) }}
+                    </button>
+                    <button class="btn-action btn-cancel" (click)="openAction(order, 'CANCELLED')">Annuler</button>
                   </div>
                 }
               </div>
@@ -232,7 +240,7 @@ const STATUS_META: Record<PurchaseOrderStatus, { label: string; color: string; b
     .empty-state { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 72px 32px; color: #94a3b8; font-size: 0.9rem; background: white; border: 1.5px dashed #e2e8f0; border-radius: 14px; }
 
     /* Grid cartes */
-    .orders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; }
+    .orders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 18px; }
 
     .order-card {
       background: white; border: 1.5px solid #e2e8f0; border-radius: 16px;
@@ -336,9 +344,11 @@ export class PurchaseOrdersAdminPageComponent implements OnInit {
 
   readonly filters: { label: string; value: PurchaseOrderStatus | null }[] = [
     { label: 'Tous', value: null },
-    { label: '🕐 En attente', value: 'PENDING' },
-    { label: '📦 Commandés', value: 'ORDERED' },
-    { label: '✅ Livrés', value: 'DELIVERED' },
+    { label: 'À acheter', value: 'PENDING' },
+    { label: 'Achetés ou commandés', value: 'ORDERED' },
+    { label: 'Reçus chez Zwish', value: 'RECEIVED' },
+    { label: 'En livraison', value: 'OUT_FOR_DELIVERY' },
+    { label: 'Livrés', value: 'DELIVERED' },
     { label: 'Annulés', value: 'CANCELLED' },
   ];
 
@@ -353,7 +363,9 @@ export class PurchaseOrdersAdminPageComponent implements OnInit {
 
   readonly actionLabel = computed(() => {
     const s = this.actionStatus();
-    if (s === 'ORDERED') return 'Confirmer la commande';
+    if (s === 'ORDERED') return "Confirmer l'achat ou la commande";
+    if (s === 'RECEIVED') return 'Confirmer la réception chez Zwish';
+    if (s === 'OUT_FOR_DELIVERY') return 'Confirmer le départ en livraison';
     if (s === 'DELIVERED') return 'Confirmer la livraison';
     if (s === 'CANCELLED') return 'Annuler le bon de commande';
     return '';
@@ -385,6 +397,23 @@ export class PurchaseOrdersAdminPageComponent implements OnInit {
 
   statusMeta(status: PurchaseOrderStatus) {
     return STATUS_META[status];
+  }
+
+  nextStatus(status: PurchaseOrderStatus): PurchaseOrderStatus | null {
+    const next: Partial<Record<PurchaseOrderStatus, PurchaseOrderStatus>> = {
+      PENDING: 'ORDERED', ORDERED: 'RECEIVED', RECEIVED: 'OUT_FOR_DELIVERY', OUT_FOR_DELIVERY: 'DELIVERED',
+    };
+    return next[status] ?? null;
+  }
+
+  nextActionLabel(status: PurchaseOrderStatus): string {
+    const labels: Partial<Record<PurchaseOrderStatus, string>> = {
+      ORDERED: "Confirmer l'achat ou la commande",
+      RECEIVED: 'Confirmer la réception chez Zwish',
+      OUT_FOR_DELIVERY: 'Marquer en livraison',
+      DELIVERED: 'Confirmer la livraison',
+    };
+    return labels[status] ?? '';
   }
 
   openAction(order: PurchaseOrder, status: PurchaseOrderStatus): void {

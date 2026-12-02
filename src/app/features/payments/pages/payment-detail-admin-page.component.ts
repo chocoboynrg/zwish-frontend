@@ -9,6 +9,8 @@ import {
   WebhookEventsResponse,
 } from '../services/admin-payments.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { environment } from '../../../../environments/environment';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-payment-detail-admin-page',
@@ -39,15 +41,37 @@ import { ToastService } from '../../../core/services/toast.service';
             </div>
           </div>
           <div class="header-actions">
-            @if (p.status === 'INITIATED' || p.status === 'PENDING') {
+            @if ((p.status === 'INITIATED' || p.status === 'PENDING') && !p.jackpot) {
               <button class="btn-success" (click)="showSucceedModal = true">✓ Valider</button>
               <button class="btn-fail" (click)="showFailModal = true">✕ Marquer échoué</button>
             }
-            @if (p.status === 'SUCCEEDED') {
-              <button class="btn-warn" (click)="showRefundModal = true">Rembourser</button>
+            @if (p.status === 'SUCCEEDED' && p.contribution && p.provider === 'OTHER' && p.providerTransactionId === 'mock-tx-' + p.id && !isProduction) {
+              <button class="btn-warn" (click)="showRefundModal = true">Simuler un remboursement</button>
+            } @else if (p.status === 'SUCCEEDED') {
+              <span>Le remboursement est effectué hors de Zwish.</span>
             }
           </div>
         </div>
+        @if (p.status === 'SUCCEEDED' && (p.contribution || p.jackpot) && auth.hasSuperAdminRole()) {
+          <div class="card">
+            <h2>Remboursement manuel</h2>
+            @if (p.manualRefundPending) {
+              <p>Montant à l'ombre : {{ p.amount | number }} {{ p.currencyCode }}. Il ne compte plus dans le financement. Préparation irréversible : {{ p.manualRefundReason }}. Aucun remboursement n'est déclenché par Zwish.</p>
+              <button class="btn-success" [disabled]="actionLoading()" (click)="openManualRefund('complete')">Enregistrer le remboursement effectué</button>
+            } @else {
+              <p>Préparez le dossier avant de rembourser intégralement la contribution hors de Zwish.</p>
+              <button class="btn-warn" [disabled]="actionLoading()" (click)="openManualRefund('prepare')">Préparer un remboursement manuel</button>
+            }
+          </div>
+        }
+        @if (p.manualRefundReference) {
+          <div class="card">
+            <h2>Remboursement externe déclaré</h2>
+            <p>Référence : {{ p.manualRefundReference }}</p>
+            <p>Motif : {{ p.manualRefundReason }} · enregistré par le super-administrateur #{{ p.manualRefundRecordedBy }}</p>
+            <p>La référence est déclarée par l'administrateur ; elle n'est pas vérifiée automatiquement par Zwish.</p>
+          </div>
+        }
         <div class="grid-layout">
           <!-- Infos paiement -->
           <div class="card">
@@ -133,6 +157,22 @@ import { ToastService } from '../../../core/services/toast.service';
             </div>
           }
           <!-- Contribution -->
+          @if (p.jackpot) {
+            <div class="card">
+              <h2>Cagnotte liée</h2>
+              <div class="info-row"><span>Cagnotte</span><span>{{ p.jackpot.title }} (#{{ p.jackpot.id }})</span></div>
+              <p>La confirmation dépend du prestataire. Les remboursements sont effectués hors de Zwish.</p>
+              @if (p.provider === 'FEDAPAY' && auth.hasSuperAdminRole()) {
+                @if (p.providerTransactionId) {
+                  <p>Vérifier auprès de FedaPay peut mettre à jour le paiement et le solde de la cagnotte si les données correspondent.</p>
+                  <button type="button" class="btn-success" [disabled]="actionLoading()" (click)="verifyProvider()">Vérifier auprès de FedaPay</button>
+                } @else {
+                  <p>Identifiant FedaPay inconnu : une recherche manuelle est nécessaire.</p>
+                }
+              }
+              @if (providerResult()) { <p role="status">{{ providerResult() }}</p> }
+            </div>
+          }
           @if (p.contribution) {
             <div class="card">
               <h2>Contribution liée</h2>
@@ -387,11 +427,35 @@ import { ToastService } from '../../../core/services/toast.service';
         </div>
       }
 
+      @if (manualRefundMode) {
+        <div class="modal-backdrop" (click)="manualRefundMode = null">
+          <div class="modal" (click)="$event.stopPropagation()">
+            @if (manualRefundMode === 'prepare') {
+              <h2>Préparer le remboursement manuel</h2>
+              <p>Cette action est irréversible : le montant sera placé à l'ombre et retiré du financement. Aucun argent ne sera transféré par Zwish. Un remboursement déjà préparé reste autorisé si l'objectif est atteint ensuite.</p>
+              <label>Motif <span class="required">*</span><input type="text" maxlength="255" [(ngModel)]="manualRefundValue" /></label>
+              <label><input type="checkbox" [(ngModel)]="manualRefundConfirmed" /> Je confirme la mise à l'ombre irréversible.</label>
+            } @else if (manualRefundMode === 'complete') {
+              <h2>Enregistrer le remboursement externe</h2>
+              <p>Confirmez uniquement après remboursement intégral de {{ payment()?.amount | number }} {{ payment()?.currencyCode }} hors de Zwish. Un bon en attente sera annulé.</p>
+              <label>Référence du remboursement <span class="required">*</span><input type="text" maxlength="255" [(ngModel)]="manualRefundValue" /></label>
+              <label><input type="checkbox" [(ngModel)]="manualRefundConfirmed" /> Je confirme que le remboursement intégral a effectivement été réalisé.</label>
+            }
+            <div class="modal-actions">
+              <button class="btn-cancel" [disabled]="actionLoading()" (click)="manualRefundMode = null">Fermer</button>
+              <button class="btn-danger" [disabled]="actionLoading() || !manualRefundValue.trim() || !manualRefundConfirmed" (click)="submitManualRefund()">
+                {{ actionLoading() ? '...' : 'Confirmer' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
       <!-- ===== MODAL REMBOURSEMENT ===== -->
       @if (showRefundModal) {
         <div class="modal-backdrop" (click)="showRefundModal = false">
           <div class="modal" (click)="$event.stopPropagation()">
-            <h2>Rembourser #{{ payment()?.id }}</h2>
+            <h2>Simuler le remboursement #{{ payment()?.id }}</h2>
             <p class="modal-sub">
               {{ payment()?.amount | number }} {{ payment()?.currencyCode }} —
               {{ payment()?.payer?.name }}
@@ -413,7 +477,7 @@ import { ToastService } from '../../../core/services/toast.service';
                 (click)="doRefund()"
                 [disabled]="!refundReason.trim() || actionLoading()"
               >
-                {{ actionLoading() ? '...' : 'Confirmer le remboursement' }}
+                {{ actionLoading() ? '...' : 'Confirmer la simulation' }}
               </button>
             </div>
           </div>
@@ -870,6 +934,8 @@ import { ToastService } from '../../../core/services/toast.service';
   ],
 })
 export class PaymentDetailAdminPageComponent implements OnInit {
+  readonly isProduction = environment.production;
+  readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly paymentsService = inject(AdminPaymentsService);
   private readonly toast = inject(ToastService);
@@ -878,6 +944,7 @@ export class PaymentDetailAdminPageComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly actionLoading = signal(false);
+  readonly providerResult = signal('');
 
   // Webhooks section
   readonly webhooksResponse = signal<WebhookEventsResponse | null>(null);
@@ -905,6 +972,9 @@ export class PaymentDetailAdminPageComponent implements OnInit {
   showRefundModal = false;
   refundReason = '';
   refundNote = '';
+  manualRefundMode: 'prepare' | 'complete' | null = null;
+  manualRefundValue = '';
+  manualRefundConfirmed = false;
 
   private paymentId = 0;
 
@@ -943,6 +1013,26 @@ export class PaymentDetailAdminPageComponent implements OnInit {
   goToWebhookPage(p: number): void {
     this.whPage.set(p);
     this.loadWebhooks();
+  }
+
+  verifyProvider(): void {
+    const p = this.payment();
+    if (!p || this.actionLoading()) return;
+    this.providerResult.set('');
+    this.actionLoading.set(true);
+    this.paymentsService.verifyJackpotProvider(p.id).subscribe({
+      next: (result) => {
+        this.providerResult.set(`FedaPay : ${result.providerStatus} · Zwish : ${result.paymentStatus}. Les notifications non traitées restent à examiner.`);
+        this.paymentsService.getPaymentById(p.id).subscribe({
+          next: updated => { this.payment.set(updated); this.actionLoading.set(false); this.loadWebhooks(); },
+          error: () => { this.actionLoading.set(false); this.toast.error('Vérification effectuée, mais impossible de recharger le paiement.'); },
+        });
+      },
+      error: (e) => {
+        this.actionLoading.set(false);
+        this.toast.error(e?.error?.message ?? 'Vérification FedaPay impossible. Aucun changement confirmé.');
+      },
+    });
   }
 
   doSucceed(): void {
@@ -1004,13 +1094,51 @@ export class PaymentDetailAdminPageComponent implements OnInit {
           this.payment.update((prev) => (prev ? { ...prev, ...updated } : prev));
           this.actionLoading.set(false);
           this.showRefundModal = false;
-          this.toast.success('Paiement remboursé.');
+          this.toast.success('Remboursement simulé.');
         },
         error: (e) => {
           this.actionLoading.set(false);
           this.toast.error(e?.error?.message ?? 'Erreur.');
         },
       });
+  }
+
+  openManualRefund(mode: 'prepare' | 'complete'): void {
+    this.manualRefundMode = mode;
+    this.manualRefundValue = '';
+    this.manualRefundConfirmed = false;
+  }
+
+  submitManualRefund(): void {
+    const p = this.payment();
+    const mode = this.manualRefundMode;
+    if (!p || !mode || this.actionLoading() ||
+        !this.manualRefundValue.trim() || !this.manualRefundConfirmed) return;
+    this.actionLoading.set(true);
+    const action = mode === 'prepare'
+      ? this.paymentsService.prepareManualRefund(p.id, this.manualRefundValue.trim())
+      : this.paymentsService.completeManualRefund(p.id, this.manualRefundValue.trim());
+    action.subscribe({
+      next: () => {
+        this.manualRefundMode = null;
+        this.paymentsService.getPaymentById(p.id).subscribe({
+          next: updated => {
+            this.payment.set(updated);
+            this.actionLoading.set(false);
+            this.toast.success('Dossier mis à jour. Aucun transfert n’a été effectué par Zwish.');
+            this.loadWebhooks();
+          },
+          error: () => {
+            this.actionLoading.set(false);
+            this.toast.error('Action enregistrée, mais impossible de recharger le paiement.');
+          },
+        });
+      },
+      error: e => {
+        this.actionLoading.set(false);
+        this.toast.error(e?.error?.message ?? 'Action impossible. Vérifiez le dossier avant de réessayer.');
+      },
+    });
   }
 
   getStatusBadge(status: string): string {

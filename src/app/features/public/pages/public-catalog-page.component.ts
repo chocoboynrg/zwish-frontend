@@ -230,7 +230,7 @@ const SHOW_LIMIT = 7;
                 <span class="theme-pill">{{ activeThemeName() }}</span>
               }
               @if (showPromoOnly()) {
-                <span class="promo-active-pill">🏷️ En promo</span>
+                <span class="promo-active-pill"><lucide-icon name="tag" [size]="14" aria-hidden="true" /> En promo</span>
               }
             </p>
             <select [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)" class="sort-sel" aria-label="Trier les produits">
@@ -268,7 +268,7 @@ const SHOW_LIMIT = 7;
           }
           @if (!loading() && !loadError() && filteredProducts().length === 0) {
             <div class="empty">
-              <div class="empty-icon">🔍</div>
+              <div class="empty-icon"><lucide-icon name="search" [size]="36" aria-hidden="true" /></div>
               <h3>Aucun résultat</h3>
               <p>Essayez d'autres termes ou ajustez vos filtres.</p>
               <button class="empty-reset" (click)="resetFilters()">Réinitialiser les filtres</button>

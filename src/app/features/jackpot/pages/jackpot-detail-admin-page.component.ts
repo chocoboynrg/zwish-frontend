@@ -53,7 +53,7 @@ import { ToastService } from '../../../core/services/toast.service';
               @if (jackpot()!.deadlineAt) {
                 <div class="meta-chip">
                   <lucide-icon name="calendar" [size]="14" color="currentColor" [strokeWidth]="1.8" />
-                  Échéance: {{ jackpot()!.deadlineAt | date:'d MMMM yyyy' }}
+                  Échéance (UTC): {{ jackpot()!.deadlineAt!.slice(0, 10) + 'T00:00:00Z' | date:'d MMMM yyyy':'UTC' }}
                 </div>
               }
             </div>
@@ -82,7 +82,7 @@ import { ToastService } from '../../../core/services/toast.service';
                 <div class="funding-row">
                   <div class="funding-stat">
                     <span class="funding-value">{{ jackpot()!.collectedAmount | number }}</span>
-                    <span class="funding-sub">{{ jackpot()!.currencyCode }} collectés</span>
+                    <span class="funding-sub">{{ jackpot()!.currencyCode }} paiements confirmés</span>
                   </div>
                   <div class="funding-sep">/</div>
                   <div class="funding-stat">
@@ -97,6 +97,9 @@ import { ToastService } from '../../../core/services/toast.service';
                     [class.fill-partial]="progressPercent() > 0 && progressPercent() < 100"
                     [class.fill-full]="progressPercent() === 100">
                   </div>
+                  @if (+jackpot()!.legacyUnverifiedAmount > 0) {
+                    <p>Ancien montant à vérifier : {{ jackpot()!.legacyUnverifiedAmount | number:'1.0-0' }} {{ jackpot()!.currencyCode }}. Ce montant est exclu des paiements confirmés.</p>
+                  }
                 </div>
               </div>
 

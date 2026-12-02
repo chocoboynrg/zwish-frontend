@@ -23,21 +23,21 @@ import { LucideAngularModule } from 'lucide-angular';
             </p>
             <div class="panel-features">
               <div class="pf-item">
-                <div class="pf-icon">🎁</div>
+                <div class="pf-icon"><lucide-icon name="gift" [size]="24" aria-hidden="true" /></div>
                 <div>
                   <div class="pf-title">Wishlist centralisée</div>
                   <div class="pf-desc">Gérez tous vos cadeaux au même endroit</div>
                 </div>
               </div>
               <div class="pf-item">
-                <div class="pf-icon">💳</div>
+                <div class="pf-icon"><lucide-icon name="credit-card" [size]="24" aria-hidden="true" /></div>
                 <div>
                   <div class="pf-title">Contributions suivies</div>
                   <div class="pf-desc">Paiements et progressions en temps réel</div>
                 </div>
               </div>
               <div class="pf-item">
-                <div class="pf-icon">🔗</div>
+                <div class="pf-icon"><lucide-icon name="link" [size]="24" aria-hidden="true" /></div>
                 <div>
                   <div class="pf-title">Partage simplifié</div>
                   <div class="pf-desc">Un lien unique pour vos invités</div>

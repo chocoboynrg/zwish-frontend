@@ -32,6 +32,11 @@ import { AuthService } from '../../../core/services/auth.service';
 
         @if (loading()) {
           <div class="spinner-wrap"><div class="spinner"></div></div>
+        } @else if (loadError()) {
+          <div class="empty-state" role="alert">
+            <p>Impossible de charger les options et leur état. Veuillez réessayer.</p>
+            <button type="button" class="btn-secondary" (click)="loadData()">Réessayer</button>
+          </div>
         } @else if (existingSelection()) {
           <div class="already-done">
             @if (existingSelection()!.status === 'CONFIRMED') {
@@ -182,9 +187,10 @@ import { AuthService } from '../../../core/services/auth.service';
             <button class="btn-close" (click)="closePaymentModal()">✕</button>
           </div>
           <div class="modal-body">
-            <p>Montant à payer : <strong>{{ pendingPaymentAmount() | number:'1.0-0' }} XOF</strong></p>
+            <p>Montant des options hors frais de paiement : <strong>{{ pendingPaymentAmount() | number:'1.0-0' }} XOF</strong></p>
             <div class="field">
               <label>Moyen de paiement</label>
+              <p>Le moyen définitif sera choisi sur FedaPay.</p>
               <select [(ngModel)]="paymentMethod">
                 <option value="MOBILE_MONEY">Mobile Money</option>
                 <option value="CARD">Carte bancaire</option>
@@ -298,6 +304,7 @@ export class DeliverySelectionPageComponent implements OnInit {
   readonly availableOptions = signal<CatalogDeliveryOption[]>([]);
   readonly existingSelection = signal<DeliverySelection | null>(null);
   readonly selectedOptionIds = signal<number[]>([]);
+  readonly loadError = signal(false);
   readonly pendingPaymentAmount = signal(0);
 
   private readonly textValues = signal<Record<number, string>>({});
@@ -317,8 +324,9 @@ export class DeliverySelectionPageComponent implements OnInit {
     this.loadData();
   }
 
-  private loadData(): void {
+  loadData(): void {
     this.loading.set(true);
+    this.loadError.set(false);
     this.deliverySvc.getItemOptions(this.wishlistItemId).subscribe({
       next: ({ allOptions, enabledOptionIds }) => {
         const enabled = allOptions.filter((o) => enabledOptionIds.includes(o.id) && o.isActive);
@@ -327,6 +335,7 @@ export class DeliverySelectionPageComponent implements OnInit {
       },
       error: () => {
         this.toast.error('Erreur chargement des options');
+        this.loadError.set(true);
         this.loading.set(false);
       },
     });
@@ -338,7 +347,11 @@ export class DeliverySelectionPageComponent implements OnInit {
         this.existingSelection.set(sel);
         this.loading.set(false);
       },
-      error: () => { this.loading.set(false); },
+      error: () => {
+        this.loadError.set(true);
+        this.loading.set(false);
+        this.toast.error('Impossible de charger la sélection de livraison.');
+      },
     });
   }
 

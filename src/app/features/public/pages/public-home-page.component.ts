@@ -1,6 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
+import { finalize } from 'rxjs';
+import { CatalogProduct } from '../../catalog/models/catalog-product.model';
+import { CatalogService } from '../../catalog/services/catalog.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-public-home-page',
@@ -102,16 +107,57 @@ import { LucideAngularModule } from 'lucide-angular';
       <div class="container">
         <span class="trust-label">Ils nous font confiance</span>
         <div class="trust-items">
-          <div class="trust-item">🎂 Anniversaires</div>
+          <div class="trust-item"><lucide-icon name="calendar" [size]="17" aria-hidden="true" /> Anniversaires</div>
           <div class="trust-sep">·</div>
-          <div class="trust-item">💍 Mariages</div>
+          <div class="trust-item"><lucide-icon name="heart" [size]="17" aria-hidden="true" /> Mariages</div>
           <div class="trust-sep">·</div>
-          <div class="trust-item">👶 Baby Showers</div>
+          <div class="trust-item"><lucide-icon name="gift" [size]="17" aria-hidden="true" /> Baby Showers</div>
           <div class="trust-sep">·</div>
-          <div class="trust-item">🎓 Diplômes</div>
+          <div class="trust-item"><lucide-icon name="award" [size]="17" aria-hidden="true" /> Diplômes</div>
           <div class="trust-sep">·</div>
-          <div class="trust-item">🎉 Fêtes</div>
+          <div class="trust-item"><lucide-icon name="star" [size]="17" aria-hidden="true" /> Fêtes</div>
         </div>
+      </div>
+    </section>
+
+    <section class="catalog-preview" aria-labelledby="catalog-preview-title">
+      <div class="container">
+        <div class="catalog-preview-heading">
+          <div>
+            <div class="catalog-preview-eyebrow">Des idées pour vos événements</div>
+            <h2 id="catalog-preview-title">Découvrez le catalogue</h2>
+            <p>Explorez des cadeaux et trouvez l'idée qui vous ressemble.</p>
+          </div>
+          <a routerLink="/catalog" class="catalog-preview-link">
+            Voir tout le catalogue <lucide-icon name="arrow-right" [size]="18" aria-hidden="true" />
+          </a>
+        </div>
+        @if (catalogLoading()) {
+          <p role="status">Chargement des produits…</p>
+        } @else if (catalogError()) {
+          <div role="alert">
+            <p>Impossible de charger les produits pour le moment.</p>
+            <button type="button" class="catalog-retry" (click)="loadCatalog()">Réessayer</button>
+          </div>
+        } @else if (catalogProducts().length === 0) {
+          <p>Aucun produit disponible pour le moment.</p>
+        } @else {
+          <div class="catalog-preview-grid">
+            @for (product of catalogProducts(); track product.id) {
+              <a class="catalog-preview-card" routerLink="/catalog" [queryParams]="{ item: product.id }">
+                <div class="catalog-preview-image">
+                  <lucide-icon name="gift" [size]="32" aria-hidden="true" />
+                  @if (product.mainImageUrl) {
+                    <img [src]="resolveImageUrl(product.mainImageUrl)" [alt]="product.name"
+                      loading="lazy" (error)="hideBrokenImage($event)" />
+                  }
+                </div>
+                <div class="catalog-preview-name">{{ product.name }}</div>
+                <span>Voir le cadeau <lucide-icon name="arrow-right" [size]="15" aria-hidden="true" /></span>
+              </a>
+            }
+          </div>
+        }
       </div>
     </section>
 
@@ -218,6 +264,67 @@ import { LucideAngularModule } from 'lucide-angular';
         max-width: 1280px;
         margin: 0 auto;
         padding: 0 24px;
+      }
+      .catalog-preview {
+        padding: 72px 0;
+        background: #f9fafb;
+        color: #111827;
+      }
+      .catalog-preview-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 28px;
+      }
+      .catalog-preview-eyebrow {
+        color: #927400;
+        text-transform: uppercase;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+      }
+      .catalog-preview-heading h2 { margin: 8px 0; font-size: clamp(1.7rem, 3vw, 2.4rem); }
+      .catalog-preview-heading p { margin: 0; color: #4b5563; }
+      .catalog-preview-link, .catalog-retry {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #111827;
+        background: #ffd700;
+        border: 0;
+        border-radius: 10px;
+        padding: 12px 16px;
+        font: inherit;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .catalog-preview-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+      .catalog-preview-card {
+        overflow: hidden;
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        color: #111827;
+        text-decoration: none;
+      }
+      .catalog-preview-card:hover { border-color: #b59a00; }
+      .catalog-preview-card:focus-visible { outline: 3px solid #927400; outline-offset: 3px; }
+      .catalog-preview-image {
+        position: relative;
+        display: grid;
+        place-items: center;
+        aspect-ratio: 4 / 3;
+        background: #f3f4f6;
+        color: #6b7280;
+      }
+      .catalog-preview-image img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+      .catalog-preview-name { padding: 16px 16px 8px; font-weight: 700; overflow-wrap: anywhere; }
+      .catalog-preview-card > span {
+        display: flex; align-items: center; gap: 6px; padding: 0 16px 16px;
+        color: #4b5563; font-size: .875rem;
       }
 
       /* HERO */
@@ -520,6 +627,9 @@ import { LucideAngularModule } from 'lucide-angular';
         flex-wrap: wrap;
       }
       .trust-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         color: rgba(255, 255, 255, 0.55);
         font-size: 0.88rem;
       }
@@ -733,6 +843,7 @@ import { LucideAngularModule } from 'lucide-angular';
         }
         .hero-visual { display: none; }
         .steps-grid { grid-template-columns: 1fr; }
+        .catalog-preview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       @media (max-width: 640px) {
         .features-grid { grid-template-columns: 1fr; }
@@ -742,4 +853,33 @@ import { LucideAngularModule } from 'lucide-angular';
     `,
   ],
 })
-export class PublicHomePageComponent {}
+export class PublicHomePageComponent implements OnInit {
+  private readonly catalogService = inject(CatalogService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly catalogProducts = signal<CatalogProduct[]>([]);
+  readonly catalogLoading = signal(true);
+  readonly catalogError = signal(false);
+
+  ngOnInit(): void {
+    this.loadCatalog();
+  }
+
+  loadCatalog(): void {
+    this.catalogLoading.set(true);
+    this.catalogError.set(false);
+    this.catalogService.getProducts(undefined, 'ACTIVE')
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.catalogLoading.set(false)))
+      .subscribe({
+        next: products => this.catalogProducts.set(products.filter(product => product.status === 'ACTIVE').slice(0, 4)),
+        error: () => this.catalogError.set(true),
+      });
+  }
+
+  resolveImageUrl(url: string): string {
+    return url.startsWith('http') ? url : `${environment.apiBaseUrl.replace(/\/api$/, '')}${url}`;
+  }
+
+  hideBrokenImage(event: Event): void {
+    if (event.target instanceof HTMLImageElement) event.target.style.display = 'none';
+  }
+}

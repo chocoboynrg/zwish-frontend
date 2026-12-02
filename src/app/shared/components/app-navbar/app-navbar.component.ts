@@ -135,7 +135,7 @@ type NotificationPayload = {
                     </div>
                   } @else {
                     <div class="dropdown-empty">
-                      <div class="dropdown-empty-icon">🔔</div>
+                      <div class="dropdown-empty-icon"><lucide-icon name="bell" [size]="24" aria-hidden="true" /></div>
                       <div class="dropdown-empty-title">Aucune notification</div>
                       <div class="dropdown-empty-text">
                         Vos nouvelles notifications apparaîtront ici.

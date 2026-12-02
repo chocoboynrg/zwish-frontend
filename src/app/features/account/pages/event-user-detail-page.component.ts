@@ -10,6 +10,7 @@ import { EventParticipantsModalComponent } from './components/event-participants
 import { EventDeleteModalComponent } from './components/event-delete-modal.component';
 import { EventContributionModalComponent } from './components/event-contribution-modal.component';
 import { EventActionsPanelComponent } from './components/event-actions-panel.component';
+import { EventDeliveryAddressComponent } from './components/event-delivery-address.component';
 import { EventUserDetailFacade } from './event-user-detail.facade';
 import { formatAmount } from './components/event-ui.utils';
 import { environment } from '../../../../environments/environment';
@@ -29,6 +30,7 @@ import { ToastService } from '../../../core/services/toast.service';
     EventDeleteModalComponent,
     EventContributionModalComponent,
     EventActionsPanelComponent,
+    EventDeliveryAddressComponent,
   ],
   template: `
     <div class="detail-page">
@@ -218,11 +220,14 @@ import { ToastService } from '../../../core/services/toast.service';
               (reserveItem)="facade.reserveItem($event)"
               (openCatalog)="facade.openCatalog()"
             />
+            @if (isManager()) {
+              <app-event-delivery-address [eventId]="vm().data!.event.id" [items]="vm().data!.wishlist" />
+            }
             <!-- ═══════════════════════════════ -->
             <!-- BOUTON DEMANDE PRODUIT          -->
             <!-- ═══════════════════════════════ -->
             <app-event-actions-panel
-              [showRequestBanner]="!!vm().data?.wishlist"
+              [showRequestBanner]="isManager() && !vm().data!.event.isArchived && !!vm().data!.event.wishlistId"
               [isManager]="isManager()"
               [isArchived]="vm().data!.event.isArchived"
               [isOrganizer]="vm().data!.accessRole === 'ORGANIZER'"

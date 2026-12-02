@@ -77,7 +77,7 @@ const DEFAULT_META = { label: 'Notification', color: '#374151', bg: '#f3f4f6' };
       <!-- Empty -->
       @if (!loading() && displayed().length === 0) {
         <div class="state-card">
-          <div style="font-size:2rem;margin-bottom:8px">🔔</div>
+          <div style="margin-bottom:8px"><lucide-icon name="bell" [size]="32" aria-hidden="true" /></div>
           <div>Aucune notification{{ showUnread() ? ' non lue' : '' }}.</div>
         </div>
       }
@@ -115,7 +115,7 @@ const DEFAULT_META = { label: 'Notification', color: '#374151', bg: '#f3f4f6' };
                         class="notif-action-link notif-action-jackpot"
                         (click)="$event.stopPropagation()"
                       >
-                        💰 Valider la cagnotte →
+                        Valider la cagnotte →
                       </a>
                     }
                     @if (p['productRequestId']) {

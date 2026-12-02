@@ -100,4 +100,21 @@ describe('payment pages', () => {
     expect(fixture.nativeElement.querySelector('a[href="/app/events/3"]')).toBeTruthy();
     fixture.destroy();
   });
+
+  it('shows the pending FedaPay payment link without a fee warning', () => {
+    const fixture = TestBed.createComponent(PaymentDetailPageComponent);
+    fixture.detectChanges();
+    http.expectOne((request) => request.url.endsWith('/payments/1')).flush({
+      data: { item: {
+        id: 1, status: 'INITIATED', provider: 'FEDAPAY', amount: 500,
+        currencyCode: 'XOF', createdAt: '2026-01-01T00:00:00Z',
+        paymentUrl: 'https://sandbox.fedapay.com/example',
+      } },
+    });
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Finaliser le paiement');
+    expect(fixture.nativeElement.textContent).not.toContain('Des frais de paiement peuvent s’ajouter');
+    fixture.destroy();
+  });
 });

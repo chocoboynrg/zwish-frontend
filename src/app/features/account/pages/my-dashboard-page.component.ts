@@ -19,7 +19,7 @@ import { AuthService } from '../../../core/services/auth.service';
             <div class="greeting-avatar">{{ initials() }}</div>
             <div>
               <div class="greeting-hey">Bonjour,</div>
-              <h1 class="greeting-name">{{ firstName() }} 👋</h1>
+              <h1 class="greeting-name">{{ firstName() }}</h1>
             </div>
           </div>
           <a routerLink="/app/events/new" class="btn-create">
@@ -33,6 +33,11 @@ import { AuthService } from '../../../core/services/auth.service';
         <section aria-labelledby="quick-actions-title">
           <h2 id="quick-actions-title" class="section-title">Que souhaitez-vous faire ?</h2>
           <div class="shortcuts">
+            <a routerLink="/catalog" class="shortcut-card shortcut-catalog">
+              <lucide-icon name="shopping-bag" [size]="24" color="currentColor" [strokeWidth]="1.8" />
+              <span>Découvrir les cadeaux du catalogue</span>
+              <lucide-icon name="arrow-right" [size]="16" color="currentColor" [strokeWidth]="1.8" class="arrow" />
+            </a>
             <a routerLink="/app/events" class="shortcut-card">
               <lucide-icon name="calendar" [size]="24" color="currentColor" [strokeWidth]="1.8" />
               <span>Retrouver mes événements</span>
@@ -46,11 +51,6 @@ import { AuthService } from '../../../core/services/auth.service';
             <a routerLink="/app/payments" class="shortcut-card">
               <lucide-icon name="credit-card" [size]="24" color="currentColor" [strokeWidth]="1.8" />
               <span>Suivre mes paiements</span>
-              <lucide-icon name="arrow-right" [size]="16" color="currentColor" [strokeWidth]="1.8" class="arrow" />
-            </a>
-            <a routerLink="/catalog" class="shortcut-card">
-              <lucide-icon name="shopping-cart" [size]="24" color="currentColor" [strokeWidth]="1.8" />
-              <span>Parcourir le catalogue</span>
               <lucide-icon name="arrow-right" [size]="16" color="currentColor" [strokeWidth]="1.8" class="arrow" />
             </a>
           </div>
@@ -74,38 +74,38 @@ import { AuthService } from '../../../core/services/auth.service';
           <!-- Stats -->
           <div class="stats-grid">
             <div class="stat-card">
-              <div class="stat-icon">🎉</div>
+              <div class="stat-icon"><lucide-icon name="calendar" [size]="24" aria-hidden="true" /></div>
               <div class="stat-value">
                 {{ data()!.summary?.organizedEventsCount ?? data()!.organizedEvents.length }}
               </div>
               <div class="stat-label">Événements organisés</div>
             </div>
             <div class="stat-card">
-              <div class="stat-icon">👥</div>
+              <div class="stat-icon"><lucide-icon name="users" [size]="24" aria-hidden="true" /></div>
               <div class="stat-value">
                 {{ data()!.summary?.participatingEventsCount ?? data()!.joinedEvents.length }}
               </div>
               <div class="stat-label">Événements rejoints</div>
             </div>
             <div class="stat-card stat-accent">
-              <div class="stat-icon">⭐</div>
+              <div class="stat-icon"><lucide-icon name="star" [size]="24" aria-hidden="true" /></div>
               <div class="stat-value">{{ data()!.summary?.confirmedContributions ?? 0 }}</div>
               <div class="stat-label">Contributions confirmées</div>
             </div>
             <div class="stat-card">
-              <div class="stat-icon">💳</div>
+              <div class="stat-icon"><lucide-icon name="credit-card" [size]="24" aria-hidden="true" /></div>
               <div class="stat-value">{{ data()!.summary?.succeededPayments ?? 0 }}</div>
               <div class="stat-label">Paiements réussis</div>
             </div>
             <div class="stat-card stat-gold">
-              <div class="stat-icon">💰</div>
+              <div class="stat-icon"><lucide-icon name="wallet" [size]="24" aria-hidden="true" /></div>
               <div class="stat-value">
                 {{ data()!.summary?.confirmedContributionsAmount ?? 0 | number: '1.0-0' }}
               </div>
               <div class="stat-label">FCFA contribués</div>
             </div>
             <div class="stat-card">
-              <div class="stat-icon">⏳</div>
+              <div class="stat-icon"><lucide-icon name="clock" [size]="24" aria-hidden="true" /></div>
               <div class="stat-value">{{ data()!.summary?.initiatedPayments ?? 0 }}</div>
               <div class="stat-label">Paiements en cours</div>
             </div>
@@ -120,7 +120,7 @@ import { AuthService } from '../../../core/services/auth.service';
               </div>
               @if (data()!.organizedEvents.length === 0) {
                 <div class="empty-panel">
-                  <span class="empty-icon">🎊</span>
+                  <span class="empty-icon"><lucide-icon name="calendar" [size]="28" aria-hidden="true" /></span>
                   <p>Aucun événement encore.</p>
                   <a routerLink="/app/events/new" class="btn-sm-yellow">Créer maintenant</a>
                 </div>
@@ -148,7 +148,7 @@ import { AuthService } from '../../../core/services/auth.service';
               </div>
               @if (data()!.joinedEvents.length === 0) {
                 <div class="empty-panel">
-                  <span class="empty-icon">🔗</span>
+                  <span class="empty-icon"><lucide-icon name="link" [size]="28" aria-hidden="true" /></span>
                   <p>Rejoignez un événement via un lien de partage.</p>
                 </div>
               }
@@ -467,6 +467,11 @@ import { AuthService } from '../../../core/services/auth.service';
       .shortcut-card:hover {
         border-color: #111;
         background: #f9fafb;
+      }
+      .shortcut-catalog {
+        background: #fffbeb;
+        border-color: #facc15;
+        color: #1f2937;
       }
       .shortcut-card svg:first-child {
         color: #9ca3af;

@@ -72,7 +72,7 @@ type Filter = 'ALL' | 'ACTIVE' | 'RELEASED' | 'EXPIRED' | 'CONFIRMED';
         <!-- Vide -->
         @if (!loading() && !error() && filtered().length === 0) {
           <div class="empty-block">
-            <div class="empty-icon">🎁</div>
+            <div class="empty-icon"><lucide-icon name="gift" [size]="36" aria-hidden="true" /></div>
             <p>Aucune réservation{{ activeFilter() !== 'ALL' ? ' avec ce statut' : '' }}.</p>
             <a routerLink="/app/events" class="btn-yellow">Voir mes événements</a>
           </div>
@@ -84,7 +84,7 @@ type Filter = 'ALL' | 'ACTIVE' | 'RELEASED' | 'EXPIRED' | 'CONFIRMED';
             @for (r of filtered(); track r.id) {
               <div class="reserv-card" [class]="'status-' + r.status.toLowerCase()">
                 <div class="reserv-card-left">
-                  <div class="reserv-item-icon">🎁</div>
+                  <div class="reserv-item-icon"><lucide-icon name="gift" [size]="24" aria-hidden="true" /></div>
                   <div class="reserv-info">
                     <div class="reserv-item-name">{{ r.wishlistItem?.name ?? 'Item #' + r.id }}</div>
                     @if (r.event) {

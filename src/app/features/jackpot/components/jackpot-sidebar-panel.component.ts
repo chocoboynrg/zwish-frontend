@@ -12,23 +12,14 @@ import { Jackpot } from '../models/jackpot.model';
       <div class="cta-card">
         <div class="cta-head">
           <div class="cta-title">Contribuer à cette cagnotte</div>
-          <p class="cta-desc">Votre contribution est directement ajoutée au pot commun.</p>
+          <p class="cta-desc">Votre contribution est ajoutée après confirmation du paiement.</p>
         </div>
         <div class="quick-grid">
           @for (amt of quickAmounts; track amt) {
-            <button class="quick-chip" (click)="contributeRequested.emit(amt)">
-              {{ amt | number:'1.0-0' }}
-            </button>
+            <button type="button" class="quick-chip" (click)="contributeRequested.emit(amt)">{{ amt | number:'1.0-0' }}</button>
           }
         </div>
-        <button class="btn-contribute" (click)="contributeRequested.emit(null)">
-          <lucide-icon name="plus" [size]="16" color="currentColor" [strokeWidth]="2" />
-          Contribuer maintenant
-        </button>
-        <div class="cta-security">
-          <lucide-icon name="shield" [size]="12" color="currentColor" [strokeWidth]="1.8" />
-          {{ jackpot?.currencyCode }} · Paiement sécurisé
-        </div>
+        <button type="button" class="btn-contribute" (click)="contributeRequested.emit(null)">Contribuer</button>
       </div>
     }
 
@@ -68,8 +59,8 @@ import { Jackpot } from '../models/jackpot.model';
       }
       @if (jackpot?.deadlineAt) {
         <div class="info-row">
-          <span class="info-lbl">Date limite</span>
-          <span class="info-val">{{ jackpot?.deadlineAt | date:'dd MMM yyyy' }}</span>
+          <span class="info-lbl">Date limite (UTC)</span>
+          <span class="info-val">{{ jackpot!.deadlineAt!.slice(0, 10) + 'T00:00:00Z' | date:'dd MMM yyyy':'UTC' }}</span>
         </div>
       }
       <div class="info-row">

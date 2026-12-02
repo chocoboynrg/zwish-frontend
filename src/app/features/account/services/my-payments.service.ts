@@ -28,6 +28,7 @@ export interface MyPaymentItem {
   failedAt?: string | null;
   refundedAt?: string | null;
   createdAt: string;
+  jackpot?: { title: string; shareToken: string } | null;
   contribution?: {
     id: number;
     status: string;

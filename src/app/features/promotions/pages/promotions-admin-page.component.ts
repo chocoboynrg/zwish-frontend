@@ -86,7 +86,7 @@ const STATUS_META: Record<PromotionStatus, { label: string; color: string; bg: s
                       @if (p.mainImageUrl) {
                         <img [src]="p.mainImageUrl" class="psc-img" [alt]="p.name" (error)="onImgError($event)" />
                       } @else {
-                        <div class="psc-img-ph">🛍️</div>
+                        <div class="psc-img-ph"><lucide-icon name="shopping-bag" [size]="24" aria-hidden="true" /></div>
                       }
                       <div class="psc-info">
                         <div class="psc-name">{{ p.name }}</div>
@@ -234,7 +234,7 @@ const STATUS_META: Record<PromotionStatus, { label: string; color: string; bg: s
       }
       @if (!loading() && filtered().length === 0) {
         <div class="empty-state">
-          <div style="font-size:2.5rem">🏷️</div>
+          <div><lucide-icon name="tag" [size]="36" aria-hidden="true" /></div>
           <div>Aucune promotion{{ statusFilter() ? ' avec ce statut' : '' }}.</div>
         </div>
       }
@@ -247,7 +247,7 @@ const STATUS_META: Record<PromotionStatus, { label: string; color: string; bg: s
                 @if (promo.catalogProduct.mainImageUrl) {
                   <img [src]="promo.catalogProduct.mainImageUrl" [alt]="promo.catalogProduct.name" (error)="onImgError($event)" />
                 } @else {
-                  <span>🛍️</span>
+                  <span><lucide-icon name="shopping-bag" [size]="24" aria-hidden="true" /></span>
                 }
               </div>
               <div class="promo-product-info">

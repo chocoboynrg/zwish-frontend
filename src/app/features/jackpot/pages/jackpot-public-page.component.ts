@@ -105,11 +105,13 @@ const QUICK_AMOUNTS = [500, 1_000, 2_500, 5_000];
             <div class="ob-stat">
               <span class="ob-amount">{{ jackpot()!.collectedAmount | number:'1.0-0' }}</span>
               <span class="ob-currency">{{ jackpot()!.currencyCode }}</span>
-              <span class="ob-lbl">collectés</span>
+              <span class="ob-lbl">paiements confirmés</span>
             </div>
             <div class="ob-bar-col">
               <div class="ob-track">
-                <div class="ob-fill" [style.width]="getPercent() + '%'"></div>
+                <div class="ob-fill" role="progressbar" aria-label="Progression de la cagnotte"
+                  aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="getPercent()"
+                  [style.width]="getPercent() + '%'"></div>
               </div>
               <div class="ob-pct-row">
                 <span class="ob-pct">{{ getPercent() }}%</span>
@@ -131,6 +133,21 @@ const QUICK_AMOUNTS = [500, 1_000, 2_500, 5_000];
         <div class="body-wrap">
 
           <div class="col-left">
+
+            <section class="story-card">
+              <h1>{{ jackpot()!.title }}</h1>
+              <p>Les contributions ne sont comptabilisées qu'après confirmation du paiement.</p>
+              @if (+jackpot()!.legacyUnverifiedAmount > 0) {
+                <p>Ancien montant enregistré à vérifier : {{ jackpot()!.legacyUnverifiedAmount | number:'1.0-0' }} {{ jackpot()!.currencyCode }}. Il n'est pas inclus dans les paiements confirmés.</p>
+              }
+              @if (jackpot()!.description) {
+                <h2>À propos de cette cagnotte</h2>
+                <p>{{ jackpot()!.description }}</p>
+              }
+              @if (jackpot()!.status === 'APPROVED') {
+                <button type="button" class="story-cta" (click)="openContrib(null)">Contribuer à cette cagnotte</button>
+              }
+            </section>
 
             @if (jackpot()!.status === 'CLOSED') {
               <div class="notice closed-notice">
@@ -155,13 +172,6 @@ const QUICK_AMOUNTS = [500, 1_000, 2_500, 5_000];
               </div>
             }
 
-            @if (!jackpot()!.contributorMessage && jackpot()!.status === 'APPROVED') {
-              <div class="empty-left">
-                <div class="el-icon">🎯</div>
-                <div class="el-title">Soyez le premier à contribuer !</div>
-                <div class="el-sub">Chaque contribution rapproche de l'objectif. Partagez la cagnotte !</div>
-              </div>
-            }
 
           </div>
 
@@ -363,6 +373,18 @@ const QUICK_AMOUNTS = [500, 1_000, 2_500, 5_000];
       background: white; border: 1.5px solid #f0f1f3; border-radius: 18px;
       padding: 22px 24px; display: flex; flex-direction: column; gap: 16px;
     }
+    .story-card {
+      background: white; border: 1px solid #e5e7eb; border-radius: 18px;
+      padding: 24px; overflow-wrap: anywhere;
+    }
+    .story-card h1 { margin: 0 0 14px; color: #111; font-size: 1.4rem; }
+    .story-card h2 { margin: 0 0 10px; color: #374151; font-size: 1rem; }
+    .story-card p { margin: 0; color: #4b5563; line-height: 1.7; white-space: pre-wrap; }
+    .story-cta {
+      margin-top: 20px; padding: 14px 18px; border: 0; border-radius: 10px;
+      background: #ffd700; color: #111; font: inherit; font-weight: 800; cursor: pointer;
+    }
+    .story-cta:focus-visible { outline: 3px solid #6b5700; outline-offset: 3px; }
     .cm-header { display: flex; align-items: center; gap: 14px; }
     .cm-avatar {
       width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
@@ -462,7 +484,10 @@ const QUICK_AMOUNTS = [500, 1_000, 2_500, 5_000];
     }
     @media (max-width: 480px) {
       .body-wrap { padding: 0 16px; }
-      .ob-stat-right { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .deco-ring, .orb-halo, .orb-urgent { animation: none; }
+      .arc-progress, .ob-fill { transition: none; }
     }
   `],
 })
@@ -503,8 +528,9 @@ export class JackpotPublicPageComponent implements OnInit {
   readonly daysRemaining = computed(() => {
     const dl = this.jackpot()?.deadlineAt;
     if (!dl) return null;
-    const diff = new Date(dl).getTime() - Date.now();
-    return Math.max(0, Math.ceil(diff / 86_400_000));
+    const date = dl.slice(0, 10);
+    const today = new Date().toISOString().slice(0, 10);
+    return Math.max(0, (Date.parse(date + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86_400_000);
   });
 
   readonly remaining = computed(() => {

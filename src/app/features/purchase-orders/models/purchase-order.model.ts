@@ -1,4 +1,14 @@
-export type PurchaseOrderStatus = 'PENDING' | 'ORDERED' | 'DELIVERED' | 'CANCELLED';
+export type PurchaseOrderStatus = 'PENDING' | 'ORDERED' | 'RECEIVED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
+
+export interface PurchaseDetails {
+  purchaseMethod: 'LOCAL' | 'ONLINE' | null;
+  purchaseOrigin: 'LOCAL' | 'FOREIGN' | null;
+  supplier: string | null;
+  supplierReference: string | null;
+  supplierPayment: 'UNPAID' | 'PAID' | null;
+  supplierPaidDate: string | null;
+  expectedReceiptDate: string | null;
+}
 
 export interface PurchaseOrderEvent {
   id: number;
@@ -22,7 +32,7 @@ export interface PurchaseOrderCatalogProduct {
   mainImageUrl?: string | null;
 }
 
-export interface PurchaseOrder {
+export interface PurchaseOrder extends PurchaseDetails {
   id: number;
   itemName: string;
   status: PurchaseOrderStatus;
@@ -34,6 +44,8 @@ export interface PurchaseOrder {
   wishlistItem: PurchaseOrderItem | null;
   catalogProduct: PurchaseOrderCatalogProduct | null;
   orderedAt: string | null;
+  receivedAt: string | null;
+  outForDeliveryAt: string | null;
   deliveredAt: string | null;
   createdAt: string;
   updatedAt: string;

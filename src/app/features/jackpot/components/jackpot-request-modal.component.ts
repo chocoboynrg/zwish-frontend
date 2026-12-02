@@ -188,7 +188,7 @@ import { PURPOSE_CATEGORIES, SUGGESTED_AMOUNTS } from '../models/jackpot.model';
                   </label>
                   <input type="date" formControlName="deadlineAt" [min]="minDate()" />
                   <span class="field-hint"
-                    >La jackpot sera automatiquement clôturée à cette date.</span
+                    >La cagnotte sera clôturée à la fin de cette date (UTC).</span
                   >
                 </div>
                 <div class="step-footer">
@@ -248,7 +248,7 @@ import { PURPOSE_CATEGORIES, SUGGESTED_AMOUNTS } from '../models/jackpot.model';
                   @if (form.get('deadlineAt')?.value) {
                     <div class="recap-row">
                       <span>Date limite</span>
-                      <strong>{{ form.get('deadlineAt')?.value | date: 'dd MMM yyyy' }}</strong>
+                      <strong>{{ form.get('deadlineAt')?.value + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}</strong>
                     </div>
                   }
                   @if (!form.get('deadlineAt')?.value) {
@@ -843,9 +843,7 @@ export class JackpotRequestModalComponent {
   }
 
   minDate(): string {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
+    return new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   }
 
   getPurposeLabel(value: string): string {
